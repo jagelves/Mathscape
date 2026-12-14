@@ -459,6 +459,19 @@ button{font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulatio
   <div class="hint">✊ smashes ✌️ &nbsp;·&nbsp; ✌️ cuts ✋ &nbsp;·&nbsp; ✋ covers ✊</div>
 </section>
 
+<!-- MEDIUM LEVEL 2: THE WARLOCK'S SHAPE PUZZLES -->
+<section id="s-shapes" class="screen">
+  <div class="topbar">
+    <button class="icon-btn" id="shapes-back" aria-label="Back to map">🗺️</button>
+    <div class="shell-wrap" id="sprogress"></div>
+    <button class="icon-btn mute-btn" aria-label="Sound on or off">🔊</button>
+  </div>
+  <div class="game-title" id="s-title">Build the Mine Cart!</div>
+  <div class="eq" id="eq12"></div>
+  <div class="scene" id="sscene" style="background:#5b4a92"></div>
+  <div class="hint">Tap a spot to hear its number word. Lift a shape with your wand, then tap the spot with its number.</div>
+</section>
+
 <!-- MEDIUM LEVEL 1: LIGHT THE DARK CAVE -->
 <section id="s-cave" class="screen">
   <div class="topbar">
@@ -855,10 +868,10 @@ const GAMES={
     worlds:[{id:'easy',tier:'Easy',name:'Easy · Dragon Meadow',color:'#9be07a',tile:'#5cc96b',y:500,xs:[120,300,480,660,840]},
             {id:'medium',tier:'Medium',name:'Medium · Crystal Caves',color:'#b9a6f2',tile:'#8e6ee0',y:310,xs:[840,660,480,300,120]},
             {id:'hard',tier:'Hard',name:'Hard · Volcano Peak',color:'#ffab8a',tile:'#ff6b4a',y:120,xs:[120,300,480,660,840]}],
-    levelEgg:{'easy-1':'gold','easy-2':'sapphire','easy-3':'sapphire','easy-4':'emerald','easy-5':'ruby','medium-1':'gold'},
-    built:{'easy-1':true,'easy-2':true,'easy-3':true,'easy-4':true,'easy-5':true,'medium-1':true},
+    levelEgg:{'easy-1':'gold','easy-2':'sapphire','easy-3':'sapphire','easy-4':'emerald','easy-5':'ruby','medium-1':'gold','medium-2':'sapphire'},
+    built:{'easy-1':true,'easy-2':true,'easy-3':true,'easy-4':true,'easy-5':true,'medium-1':true,'medium-2':true},
     req:{'easy-2':{gold:3},'easy-3':{gold:3,sapphire:3},'easy-4':{gold:3,sapphire:6},'easy-5':{gold:3,sapphire:6,emerald:3}},
-    from:{gold:'Level 1 and Medium Level 1',sapphire:'Levels 2 and 3',emerald:'Level 4',ruby:'Level 5'}},
+    from:{gold:'Level 1 and Medium Level 1',sapphire:'Levels 2 and 3 and Medium Level 2',emerald:'Level 4',ruby:'Level 5'}},
   letter:{id:'letter',title:'Letterscape',noun:'gem',order:['topaz','amethyst','aqua','diamond'],def:'topaz',
     worlds:[{id:'beach',tier:'Easy',name:'Easy · Sunny Beach',color:'#ffe3a3',tile:'#f39c12',y:500,xs:[120,300,480,660,840]},
             {id:'reef',tier:'Medium',name:'Medium · Coral Reef',color:'#8fd8ef',tile:'#1ea7c9',y:310,xs:[840,660,480,300,120]},
@@ -1021,7 +1034,7 @@ const SONGS={
   cave:{bpm:96,mel:CAVE_MEL,ch:CAVE_CH,lead:'triangle',oct:0,vol:.17,style:'puzzle'}
 };
 // title theme on the landing page and the maps; boss songs whenever a boss (warlock, golem, pirate) is in the level
-const SCREEN_SONG={home:'title',custom:'title',store:'title',map:'title',game:'meadow',bridge:'boss',lava:'boss',puzzle:'puzzle',melt:'golem',cave:'cave',goblin:'boss',letters:'meadow',crab:'meadow',pbridge:'boss',rescue:'boss',dolphin:'golem'};
+const SCREEN_SONG={home:'title',custom:'title',store:'title',map:'title',game:'meadow',bridge:'boss',lava:'boss',puzzle:'puzzle',melt:'golem',cave:'cave',shapes:'puzzle',goblin:'boss',letters:'meadow',crab:'meadow',pbridge:'boss',rescue:'boss',dolphin:'golem'};
 function shiftOct(n,o){if(n==='R'||!o)return n;return n.replace(/\d$/,d=>+d+o)}
 function mtone(ctx,dest,f,t,d,type,vol){
   if(!f)return;const o=ctx.createOscillator(),g=ctx.createGain();
@@ -1153,9 +1166,9 @@ function goblinSVG(){
 const GOB={timer:null,hideT:null,on:false,cool:0};
 const GOB_SPOTS=[[210,575],[390,455],[570,578],[750,455],[935,470],[30,500],[210,262],[390,372],[750,372],[935,300],[30,250],[210,190],[390,72],[750,190],[930,90]];
 function goblinStop(){clearTimeout(GOB.timer);clearTimeout(GOB.hideT);GOB.on=false;const g=$('#gob-map');if(g)g.remove()}
-function goblinSchedule(ms){clearTimeout(GOB.timer);GOB.timer=setTimeout(goblinAppear,ms==null?rand(9000,20000):ms)}
+function goblinSchedule(ms){clearTimeout(GOB.timer);if(easterCount()>0)return;GOB.timer=setTimeout(goblinAppear,ms==null?rand(9000,20000):ms)}
 function goblinAppear(){
-  if(currentScreen()!=='map'||!GAME||GAME.id!=='math'){goblinStop();return}
+  if(currentScreen()!=='map'||!GAME||GAME.id!=='math'||easterCount()>0){goblinStop();return}
   const svg=$('#board svg');if(!svg){goblinSchedule();return}
   const [x,y]=GOB_SPOTS[rand(0,GOB_SPOTS.length-1)],g=document.createElementNS(NS,'g');
   g.id='gob-map';g.setAttribute('role','button');g.setAttribute('aria-label','A sneaky goblin');g.style.cursor='pointer';
@@ -1168,7 +1181,7 @@ function goblinAppear(){
   g.addEventListener('click',e=>{e.stopPropagation();if(!GOB.on)return;GOB.on=false;goblinStop();sfx.pop();startGoblin()});
   GOB.hideT=setTimeout(()=>{if(!g.isConnected)return;GOB.on=false;
     p.animate([{transform:'scale(1)',opacity:1},{transform:'translate(0,40px) scale(.2)',opacity:0}],{duration:350,easing:'ease-in',fill:'forwards'}).onfinish=()=>g.remove();
-    tone([1200,800],.06,'square',.03);goblinSchedule()},rand(4500,6500));
+    tone([1200,800],.06,'square',.03);goblinSchedule()},rand(2200,3200));
 }
 const later2=(f,ms)=>setTimeout(f,ms);
 /* rock, paper, scissors battle */
@@ -1551,7 +1564,7 @@ function tileClick(t){
     else speak('That space is locked. Finish the space before it first!');return}
   sfx.step();state.pos=l.id;save();moveToken(l);
   setTimeout(()=>{
-    if(BUILT[l.id]){({'easy-1':startGame,'easy-2':startBridge,'easy-3':startLava,'easy-4':startPuzzle,'easy-5':startMelt,'medium-1':startCave,'beach-1':startLetters,'beach-2':startCrab,'beach-3':startPirate,'beach-4':startRescue,'beach-5':startDolphin})[l.id]()}
+    if(BUILT[l.id]){({'easy-1':startGame,'easy-2':startBridge,'easy-3':startLava,'easy-4':startPuzzle,'easy-5':startMelt,'medium-1':startCave,'medium-2':startShapes,'beach-1':startLetters,'beach-2':startCrab,'beach-3':startPirate,'beach-4':startRescue,'beach-5':startDolphin})[l.id]()}
     else{
       const golem=l.id==='easy-5';
       modal(`<div class="rays">${egg('big-egg','',LEVEL_EGG[l.id]||GAME.def)}</div><h2>${l.world.tier} Level ${l.n}</h2>
@@ -3062,6 +3075,238 @@ function caveReward(){
   $('#m-ok').onclick=()=>toMapAfterWin(opened);
 }
 $('#cave-back').addEventListener('click',()=>{clearB();sfx.pop();try{speechSynthesis.cancel()}catch(e){}openMap()});
+
+/* ---------- MEDIUM LEVEL 2: The Warlock's Shape Puzzles (number words eleven-twenty) ---------- */
+const NUMWORD={11:'eleven',12:'twelve',13:'thirteen',14:'fourteen',15:'fifteen',16:'sixteen',17:'seventeen',18:'eighteen',19:'nineteen',20:'twenty'};
+// each shape: t (rect/circle/ellipse/tri/semi), centre x,y on the puzzle, size w,h, colour, and a little detail drawn on top
+const SPUZ=[
+  {name:'cart',title:'Build the Mine Cart!',W:400,H:300,shapes:[
+    {t:'rect',x:200,y:150,w:300,h:120,c:'#4fa8ff',d:w=>`<path d="M${-w/2+20} -20 H${w/2-20} M${-w/2+20} 20 H${w/2-20}" stroke="#2b2b2b" stroke-width="3" opacity=".35"/>`},
+    {t:'circle',x:110,y:250,w:90,h:90,c:'#ff9f43',d:()=>`<circle r="16" fill="#fff6e8" stroke="#2b2b2b" stroke-width="3"/>`},
+    {t:'circle',x:290,y:250,w:90,h:90,c:'#ff9f43',d:()=>`<circle r="16" fill="#fff6e8" stroke="#2b2b2b" stroke-width="3"/>`},
+    {t:'tri',x:200,y:55,w:200,h:70,c:'#b38cff',d:()=>`<path d="M-10 -14 L-24 14" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/>`}]},
+  {name:'castle',title:'Build the Crystal Castle!',W:420,H:380,shapes:[
+    {t:'rect',x:70,y:260,w:100,h:220,c:'#7fe3ff',d:()=>`<rect x="-14" y="-60" width="28" height="36" rx="12" fill="#2b2b2b" opacity=".6"/>`},
+    {t:'rect',x:350,y:260,w:100,h:220,c:'#7fe3ff',d:()=>`<rect x="-14" y="-60" width="28" height="36" rx="12" fill="#2b2b2b" opacity=".6"/>`},
+    {t:'tri',x:70,y:105,w:120,h:90,c:'#ff7eb6',d:()=>''},
+    {t:'tri',x:350,y:105,w:120,h:90,c:'#ff7eb6',d:()=>''},
+    {t:'rect',x:210,y:290,w:160,h:160,c:'#b38cff',d:()=>`<path d="M-30 80 V20 A30 30 0 0 1 30 20 V80Z" fill="#7b4a26" stroke="#2b2b2b" stroke-width="3"/>`},
+    {t:'semi',x:210,y:170,w:160,h:80,c:'#ffd23f',d:()=>`<path d="M0 -40 V-78 L30 -68 L0 -58" fill="#ff4757" stroke="#2b2b2b" stroke-width="3"/>`}]},
+  {name:'bear',title:'Build Something Fluffy!',W:400,H:400,shapes:[
+    {t:'circle',x:200,y:120,w:120,h:120,c:'#ff9fd0',d:()=>`<path d="M-32 -10 q8 7 16 0 M16 -10 q8 7 16 0" fill="none" stroke="#2b2b2b" stroke-width="4" stroke-linecap="round"/><ellipse cx="0" cy="28" rx="24" ry="17" fill="#ffd1e8"/><ellipse cx="0" cy="20" rx="7" ry="5" fill="#2b2b2b"/>`},
+    {t:'circle',x:108,y:52,w:72,h:72,c:'#b8e6ff',d:()=>`<circle r="16" fill="#ff9fd0"/>`},
+    {t:'circle',x:292,y:52,w:72,h:72,c:'#b8e6ff',d:()=>`<circle r="16" fill="#ff9fd0"/>`},
+    {t:'tri',x:200,y:30,w:80,h:56,c:'#b38cff',d:()=>`<circle cy="-30" r="8" fill="#ffd23f" stroke="#2b2b2b" stroke-width="3"/>`},
+    {t:'ellipse',x:200,y:265,w:140,h:160,c:'#ff9fd0',d:()=>`<ellipse cy="10" rx="44" ry="52" fill="#ffd1e8"/>`},
+    {t:'ellipse',x:80,y:245,w:80,h:110,c:'#b8e6ff',d:()=>''},
+    {t:'ellipse',x:320,y:245,w:80,h:110,c:'#b8e6ff',d:()=>''},
+    {t:'ellipse',x:155,y:368,w:74,h:58,c:'#b8e6ff',d:()=>''},
+    {t:'ellipse',x:245,y:368,w:74,h:58,c:'#b8e6ff',d:()=>''}]}
+];
+const S={stage:0,nums:[],placed:[],sel:-1,busy:false,pieces:[],BX:0,BY:0};
+const SP=()=>SPUZ[S.stage];
+function shapePath(s,fill,extra){
+  const w=s.w,h=s.h;extra=extra||'';
+  if(s.t==='rect')return `<rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="10" fill="${fill}" ${extra}/>`;
+  if(s.t==='circle')return `<circle r="${w/2}" fill="${fill}" ${extra}/>`;
+  if(s.t==='ellipse')return `<ellipse rx="${w/2}" ry="${h/2}" fill="${fill}" ${extra}/>`;
+  if(s.t==='tri')return `<polygon points="0,${-h/2} ${w/2},${h/2} ${-w/2},${h/2}" fill="${fill}" ${extra}/>`;
+  return `<path d="M${-w/2} ${h/2} A${w/2} ${w/2} 0 0 1 ${w/2} ${h/2}Z" fill="${fill}" ${extra}/>`;
+}
+const SHAPE_NAME={rect:'rectangle',circle:'circle',ellipse:'oval',tri:'triangle',semi:'half circle'};
+function shapeArt(s){return shapePath(s,s.c,'stroke="#2b2b2b" stroke-width="5" stroke-linejoin="round"')+(s.d?s.d(s.w,s.h):'')}
+function wordFont(s,word){
+  const eff={rect:.86,circle:.8,ellipse:.78,tri:.5,semi:.7}[s.t];
+  return Math.max(14,Math.min(30,s.w*eff/(word.length*.56),s.h*.42));
+}
+function startShapes(){
+  clearB();show('shapes');S.stage=0;buildShapes();renderShell('#sprogress',0,false,'sapphire',3);loadShapes(true);
+}
+function buildShapes(){
+  const a=avatar(me()).replace(/^<svg[^>]*>|<\/svg>$/g,''),o='stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round"';
+  let tites='';const D=[50,30,70,40,24,64,36,82,28,54,70,34,60,26,80];
+  for(let k=0;k<15;k++){const x=k*70;tites+=`<path d="M${x} 0 L${x+22} ${D[k]} L${x+44} 0Z" fill="#6a56a8" ${o}/>`}
+  $('#sscene').innerHTML=`<svg viewBox="0 0 1000 560" xmlns="${NS}" style="transition:opacity .4s">
+  <rect width="1000" height="560" fill="#5b4a92"/>
+  <g fill="#52418a"><ellipse cx="200" cy="230" rx="140" ry="70"/><ellipse cx="640" cy="160" rx="170" ry="80"/><ellipse cx="900" cy="300" rx="90" ry="60"/></g>
+  ${tites}
+  <g stroke="#2b2b2b" stroke-width="3">
+    <rect x="34" y="160" width="12" height="40" fill="#7b4a26"/><path class="flame" d="M40 116 Q58 140 50 158 Q40 166 30 158 Q22 140 40 116Z" fill="#ff9f43"/>
+    <rect x="954" y="150" width="12" height="40" fill="#7b4a26"/><path class="flame" d="M960 106 Q978 130 970 148 Q960 156 950 148 Q942 130 960 106Z" fill="#ff9f43"/>
+  </g>
+  <path d="M0 410 Q250 396 500 412 T1000 408 V560 H0Z" fill="#3e3170" ${o}/>
+  <rect x="160" y="430" width="840" height="130" rx="18" fill="#a86b3c" stroke="#2b2b2b" stroke-width="4"/>
+  <g id="sboard"></g>
+  <g id="scard" style="transition:opacity .5s"></g>
+  <g id="sslots"></g>
+  <g id="wl12" style="opacity:0;transform:translate(745px,410px) scale(.85)">${warlockSVG('s')}</g>
+  <g id="pl12"><svg x="0" y="262" width="110" height="138" viewBox="0 0 120 150">${a}</svg></g>
+  ${wandG(me().wand,91,369,'wand12')}
+  <g id="sbat" class="flapping" style="transform:translate(905px,365px)"><g>${batSVG().replace(/id="bat/g,'id="sbat')}</g></g>
+  <g id="sbuilt"></g>
+  <g id="spieces"></g>
+  <g id="fx12"></g>
+  </svg>`;
+  $('#spieces').addEventListener('click',onShapeTap);
+  $('#sslots').addEventListener('click',onSlotWordTap);
+}
+function sBatSay(t){const g=$('#sbatsay');if(!g)return;$('#sbatsayt').textContent=t;g.style.opacity=t?1:0}
+function sSlotXY(i){const s=SP().shapes[i];return[S.BX+s.x,S.BY+s.y]}
+function sHome(j){const n=SP().shapes.length,cw=840/n;return[160+cw*(j+.5),492]}
+function sTrayK(s){return Math.min(1,78/s.w,78/s.h)}
+function sSet(p,x,y,k,dur){p.el.style.transition=dur?`transform ${dur}s cubic-bezier(.4,0,.2,1)`:'none';p.el.style.transform=`translate(${x}px,${y}px) scale(${k})`}
+function renderSSlots(){
+  $('#sslots').innerHTML=SP().shapes.map((s,i)=>{if(S.placed[i])return '';const [x,y]=sSlotXY(i),w=NUMWORD[S.nums[i]],ty=s.t==='tri'?s.h*.22:s.t==='semi'?s.h*.2:0;
+    return `<g class="sslot" data-i="${i}" transform="translate(${x} ${y})" style="cursor:pointer">${shapePath(s,'#ffffff','fill-opacity=".55" stroke="#2b2b2b" stroke-width="3" stroke-dasharray="9 7"')}
+      <text y="${ty+wordFont(s,w)*.36}" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="${wordFont(s,w).toFixed(1)}" fill="#2b2b2b" stroke="#fff" stroke-width="4" paint-order="stroke">${w}</text></g>`}).join('');
+}
+function loadShapes(first){
+  const z=SP(),N=z.shapes.length;
+  S.BX=420-z.W/2;S.BY=215-z.H/2;
+  const pool=shuffle([11,12,13,14,15,16,17,18,19,20]);S.nums=pool.slice(0,N);
+  S.placed=Array(N).fill(false);S.sel=-1;S.busy=false;
+  $('#s-title').textContent=z.title;
+  $('#sboard').innerHTML=`<rect x="${S.BX-22}" y="${S.BY-22}" width="${z.W+44}" height="${z.H+44}" rx="24" fill="#3a2d66" stroke="#2b2b2b" stroke-width="5"/>
+    <rect x="${S.BX-12}" y="${S.BY-12}" width="${z.W+24}" height="${z.H+24}" rx="18" fill="none" stroke="#7fe3ff" stroke-width="4" stroke-dasharray="2 14" stroke-linecap="round"/>`;
+  const k=Math.min(200/z.W,190/z.H),cw=z.W*k,ch=z.H*k;
+  $('#scard').innerHTML=`<g transform="translate(730 18)"><rect width="230" height="${ch+62}" rx="14" fill="#fff" stroke="#2b2b2b" stroke-width="4"/>
+    <g transform="translate(${115-cw/2} 12) scale(${k})">${z.shapes.map(s=>`<g transform="translate(${s.x} ${s.y})">${shapeArt(s)}</g>`).join('')}</g>
+    <text x="115" y="${ch+44}" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="20" fill="#2b2b2b">Build me!</text></g>`;
+  $('#scard').style.opacity=1;$('#wl12').style.opacity=0;
+  const sb=$('#sbuilt');sb.innerHTML='';sb.getAnimations().forEach(a=>a.cancel());sb.style.transform='';sb.style.opacity=1;
+  renderSSlots();
+  const pc=$('#spieces');pc.innerHTML='';S.pieces=[];
+  shuffle(Array.from({length:N},(_,i)=>i)).forEach((i,j)=>{
+    const s=z.shapes[i],kk=sTrayK(s),g=document.createElementNS(NS,'g');g.setAttribute('class','spc');g.dataset.i=i;g.style.cursor='pointer';
+    g.innerHTML=`<g class="pz-in">${shapeArt(s)}<g class="badge" transform="scale(${(1/kk).toFixed(3)})"><circle r="21" fill="#fff" stroke="#2b2b2b" stroke-width="3"/><text y="9" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="25" fill="#2b2b2b">${S.nums[i]}</text></g></g>`;
+    pc.appendChild(g);const p={el:g,i,num:S.nums[i],home:sHome(j),k:kk};S.pieces[i]=p;sSet(p,p.home[0],p.home[1],kk,0);
+    g.animate([{opacity:0},{opacity:1}],{duration:300,delay:j*70,fill:'backwards'});
+  });
+  $('#sscene svg').style.opacity=1;updateEq12();
+  const what={cart:'a mine cart',castle:'a crystal castle',bear:'something big and fluffy'}[z.name];
+  if(first){
+    sBatSay('Look! A secret room!');
+    speak("Flutter followed the warlock to a secret crystal room! The warlock left magic shape puzzles here. Every shape has a number. Every empty spot has a number word. Tap a spot to hear its word. Then lift a shape with your wand, and put it where its number belongs!");
+    later(()=>sBatSay(''),5000);
+    later(()=>speak(`This one is ${what}.`,true),300);
+  }else{speak(`A new shape puzzle! This one is ${what}!`);sBatSay(z.name==='bear'?'Hmm… fluffy!':'Another one!');later(()=>sBatSay(''),3000)}
+}
+function updateEq12(){
+  if(S.sel<0){$('#eq12').innerHTML=`<span class="eqb r">🔺 Tap a shape!</span>`;return}
+  const p=S.pieces[S.sel];
+  $('#eq12').innerHTML=`<span class="eqb g">${p.num}</span><span class="op">→</span><span class="eqb p">Find “${NUMWORD[p.num]}”</span>`;
+}
+function liftShape(p,on){
+  if(on){$('#spieces').appendChild(p.el);sSet(p,p.home[0],p.home[1]-74,p.k*1.15,.4);zapAt('wand12','fx12',91,369,p.home[0],p.home[1]-74)}
+  else sSet(p,p.home[0],p.home[1],p.k,.4);
+}
+function onShapeTap(e){
+  const g=e.target.closest('.spc');if(!g||S.busy)return;
+  const p=S.pieces[+g.dataset.i];if(p.placed)return;
+  if(S.sel===p.i){liftShape(p,false);S.sel=-1;tone([420,300],.1,'sine',.07);updateEq12();return}
+  if(S.sel>=0)liftShape(S.pieces[S.sel],false);
+  S.sel=p.i;liftShape(p,true);tone([520,780],.12,'triangle',.07);
+  speak(`${p.num}. Find the spot that says ${p.num}!`);sBatSay(`Find “${NUMWORD[p.num]}”!`);updateEq12();
+}
+function onSlotWordTap(e){
+  const g=e.target.closest('.sslot');if(!g||S.busy)return;
+  const i=+g.dataset.i;if(S.placed[i])return;
+  if(S.sel<0){tone([700,900],.07,'triangle',.05);speak(`This spot says ${S.nums[i]}.`);
+    const t=g.querySelector('text');t.style.transformBox='fill-box';t.style.transformOrigin='center';t.animate([{transform:'scale(1)'},{transform:'scale(1.3)'},{transform:'scale(1)'}],{duration:400});return}
+  const p=S.pieces[S.sel],[x,y]=sSlotXY(i);S.busy=true;
+  zapAt('wand12','fx12',91,369,x,y);sSet(p,x,y,1,.6);
+  later(()=>{
+    if(S.nums[i]===p.num){
+      p.placed=true;S.placed[i]=true;S.sel=-1;p.el.querySelector('.badge').style.display='none';
+      $('#sbuilt').appendChild(p.el);p.el.style.cursor='default';
+      renderSSlots();sfx.yay();sparkle12(x,y);
+      const N=S.nums.length,n=S.placed.filter(Boolean).length;
+      speak(n>=N?`Yes! ${p.num}! The puzzle is finished!`:`Yes! ${p.num}!`);
+      sBatSay(['Yay!','Perfect!','You did it!'][rand(0,2)]);later(()=>sBatSay(''),1400);
+      updateEq12();S.busy=false;
+      if(n>=N){S.busy=true;later(shapesDone,1300)}
+    }else{
+      sfx.oops();
+      speak(`That shape is ${p.num}, but this spot says ${S.nums[i]}. Try another spot!`);sBatSay('Oops!');
+      p.el.animate([{transform:`translate(${x}px,${y}px) rotate(0)`},{transform:`translate(${x-8}px,${y}px) rotate(-6deg)`},{transform:`translate(${x+8}px,${y}px) rotate(6deg)`},{transform:`translate(${x}px,${y}px) rotate(0)`}],{duration:400});
+      later(()=>{liftShape(p,false);S.sel=-1;updateEq12();sBatSay('');S.busy=false},1400);
+    }
+  },650);
+}
+function sparkle12(x,y,n){
+  for(let i=0;i<(n||8);i++){const p=document.createElementNS(NS,'polygon');p.setAttribute('points',star(x,y,9,4));p.setAttribute('fill',['#ffd23f','#7fe3ff','#ff9fd0'][i%3]);p.setAttribute('stroke','#2b2b2b');p.setAttribute('stroke-width','2');
+    $('#fx12').appendChild(p);const a=i*Math.PI*2/(n||8);
+    p.animate([{transform:'translate(0,0)',opacity:1},{transform:`translate(${Math.cos(a)*70}px,${Math.sin(a)*70}px)`,opacity:0}],{duration:650,easing:'ease-out'}).onfinish=()=>p.remove()}
+}
+function shapesDone(){
+  const z=SP(),sb=$('#sbuilt');
+  if(z.name==='bear'){bearAlive();return}
+  sfx.yay();confetti(30);
+  if(z.name==='cart'){
+    $('#eq12').innerHTML=`<span class="eqb ok">🛒 Choo choo!</span>`;
+    speak('You built the mine cart! Look, it rolls!');
+    later(()=>{sb.querySelectorAll('.spc').forEach(g=>{const i=+g.dataset.i;if(z.shapes[i].t==='circle'){const [x,y]=sSlotXY(i);g.animate([{transform:`translate(${x}px,${y}px) rotate(0)`},{transform:`translate(${x}px,${y}px) rotate(720deg)`}],{duration:1600,easing:'ease-in'})}});
+      sb.animate([{transform:'translateX(0)'},{transform:'translateX(-16px)',offset:.15},{transform:'translateX(760px)'}],{duration:1600,easing:'ease-in',fill:'forwards'});tone([200,260,320,400],.12,'sawtooth',.05)},1400);
+  }else{
+    $('#eq12').innerHTML=`<span class="eqb ok">🏰 Sparkly!</span>`;
+    speak('You built the crystal castle! Look how it sparkles!');
+    for(let k=0;k<5;k++)later(()=>{sparkle12(S.BX+rand(20,z.W-20),S.BY+rand(20,z.H-20),6);tone([1400+k*150,1800+k*150],.06,'sine',.04)},500+k*350);
+    later(()=>sb.animate([{transform:'translateY(0)'},{transform:'translateY(-12px)'},{transform:'translateY(0)'}],{duration:400,iterations:3}),700);
+  }
+  later(()=>{S.stage++;flyShell($('#sboard'),'#sprogress',S.stage);speak('You got a sapphire egg piece!',true)},3400);
+  later(()=>{$('#sscene svg').style.opacity=0;later(()=>{$('#sscene svg').style.opacity=1;loadShapes(false)},450)},5400);
+}
+/* the warlock brings the cotton candy bear to life */
+function bearAlive(){
+  const z=SP(),sb=$('#sbuilt'),head=z.shapes[0],hx=S.BX+head.x,hy=S.BY+head.y;
+  $('#eq12').innerHTML=`<span class="eqb r">🧸 The bear is finished!</span>`;
+  sfx.yay();confetti(20);speak("You built a cotton candy bear! He's so fluffy! Oh no… here comes the warlock!");
+  $('#scard').style.opacity=0;sBatSay('Uh oh…');
+  const wl=$('#wl12'),W=[745,410];
+  later(()=>{poof(W[0],W[1]-90,'#b48cff','#fx12');tone([200,300,500],.15,'square',.06);wl.style.opacity=1;wlSay('Come alive, bear!',true,'s');wlLaugh(true,'s')},2600);
+  later(()=>{
+    const o=[W[0]+51*.85,W[1]-136*.85],gc=[S.BX+z.W/2,S.BY+z.H/2],beam=document.createElementNS(NS,'path');
+    beam.setAttribute('d',`M${o[0]} ${o[1]} Q${(o[0]+gc[0])/2} ${o[1]-160} ${gc[0]} ${gc[1]}`);
+    beam.setAttribute('fill','none');beam.setAttribute('stroke','#c77dff');beam.setAttribute('stroke-width','12');beam.setAttribute('stroke-linecap','round');beam.setAttribute('stroke-dasharray','18 14');
+    $('#fx12').appendChild(beam);tone([300,450,600,800,1000],.1,'square',.05);
+    beam.animate([{strokeDashoffset:0,opacity:0},{opacity:1,offset:.2},{strokeDashoffset:-200,opacity:1,offset:.8},{strokeDashoffset:-250,opacity:0}],{duration:1100,fill:'forwards'}).onfinish=()=>beam.remove();
+    for(let i=0;i<8;i++)later(()=>sparkle12(gc[0]+rand(-150,150),gc[1]+rand(-150,150),5),300+i*90);
+  },4000);
+  later(()=>{
+    // he comes alive: angry eyes, a growly mouth, and a roar
+    const f=document.createElementNS(NS,'g');f.innerHTML=`<g transform="translate(${hx} ${hy})">
+      <ellipse cx="-24" cy="-10" rx="13" ry="14" fill="#fff" stroke="#2b2b2b" stroke-width="3"/><ellipse cx="24" cy="-10" rx="13" ry="14" fill="#fff" stroke="#2b2b2b" stroke-width="3"/>
+      <circle cx="-22" cy="-9" r="6" fill="#2b2b2b"/><circle cx="22" cy="-9" r="6" fill="#2b2b2b"/>
+      <path d="M-40 -34 L-12 -24 M40 -34 L12 -24" stroke="#2b2b2b" stroke-width="6" stroke-linecap="round"/>
+      <path d="M-20 38 Q0 28 20 38 Q0 52 -20 38Z" fill="#7a1f2b" stroke="#2b2b2b" stroke-width="3"/><path d="M-12 34 l3 6 l3 -5 M6 34 l3 5 l3 -6" fill="#fff" stroke="#2b2b2b" stroke-width="1.5"/></g>`;
+    sb.appendChild(f);
+    $('#eq12').innerHTML=`<span class="eqb bad">😮 Uh oh… he's alive!</span>`;
+    speak("ROAR! The warlock turned him into a giant cotton candy bear!");
+    tone([110,90,70],.35,'sawtooth',.12);$('#sscene').animate([{transform:'translate(0,0)'},{transform:'translate(-6px,3px)'},{transform:'translate(6px,-3px)'},{transform:'translate(0,0)'}],{duration:300,iterations:3});
+    sb.animate([{transform:'scale(1)',transformOrigin:`${S.BX+z.W/2}px ${S.BY+z.H}px`},{transform:'scale(1.08)',transformOrigin:`${S.BX+z.W/2}px ${S.BY+z.H}px`},{transform:'scale(1)',transformOrigin:`${S.BX+z.W/2}px ${S.BY+z.H}px`}],{duration:500,iterations:2});
+    sBatSay('');
+  },5300);
+  later(()=>{wlSay('Guard my caves, bear!',true,'s')},6800);
+  later(()=>{wlSay('',true,'s');wlLaugh(false,'s');poof(W[0],W[1]-90,'#b48cff','#fx12');wl.style.opacity=0;tone([200,120,80],.3,'sawtooth',.08)},8800);
+  later(()=>{sb.animate([{transform:'translate(0,0)'},{transform:'translate(120px,-12px)',offset:.25},{transform:'translate(240px,0)',offset:.5},{transform:'translate(360px,-12px)',offset:.75},{transform:'translate(620px,0)',opacity:0}],{duration:2600,easing:'linear',fill:'forwards'});
+    for(let k=0;k<4;k++)later(()=>tone([90,70],.2,'sawtooth',.1),k*620);
+    sBatSay('Deeper in the cave!');
+    speak("He's stomping away, deeper into the Crystal Caves! We'll have to stop him in level three!")},9400);
+  later(()=>{S.stage++;flyShell($('#sboard'),'#sprogress',S.stage)},12200);
+  later(()=>{sBatSay('');celebrate({els:['#pl12','#wand12'],fx:'#fx12',tip:wandTip(91,369)},shapesReward)},13800);
+}
+function shapesReward(){
+  const opened=awardEgg('medium-2');state.pos='medium-2';save();
+  sfx.win();confetti(80);
+  const gl=goalLine(),txt=opened.length?`<b>${levelName(opened[0])}</b> is open!`:gl.html;
+  modal(`<div class="rays">${egg('big-egg','','sapphire')}</div>
+    <h2>You built all three shape puzzles!</h2>
+    <p>You matched every number word from eleven to twenty and built a <b>Sapphire Egg</b>. But the warlock turned the cotton candy bear into a giant, and he stomped off deeper into the caves! ${txt}</p>
+    <button class="btn go" id="m-ok">🗺️ To the map</button>`);
+  speak(`Great building, ${me().name}! You got a sapphire egg! Now let's follow that cotton candy bear!`);
+  $('#m-ok').onclick=()=>toMapAfterWin(opened);
+}
+$('#shapes-back').addEventListener('click',()=>{clearB();sfx.pop();try{speechSynthesis.cancel()}catch(e){}openMap()});
 
 /* ---------- LETTERSCAPE LEVEL 1: Beach Treasure Chests (letter recognition: find the same letter) ---------- */
 const XCH=[{pool:'cosuvwxzkp',k:3},{pool:'abefhijlmnty',k:4},{pool:'abdeghnqrt',k:4}];
