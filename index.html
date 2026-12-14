@@ -282,6 +282,8 @@ button{font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulatio
 #vtiles .num{width:clamp(64px,11vw,100px);height:clamp(76px,13vw,116px);font-size:clamp(42px,8vw,68px)}
 #vtiles .num.used{opacity:.25;pointer-events:none}
 .bat-wl,.bat-wr{transform-box:fill-box}
+.rps{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}.rps small{font-size:clamp(16px,3vw,22px);margin-top:6px}
+.rps:disabled{opacity:.55}
 .ff{cursor:pointer}.ffw{animation:ffw .14s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
 @keyframes ffw{to{transform:scaleY(.55)}}
 .cplate.on .cglow{animation:cglow .9s ease-in-out infinite alternate}@keyframes cglow{from{opacity:.15}to{opacity:.85}}
@@ -442,6 +444,19 @@ button{font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulatio
   <div class="scene" id="mscene"></div>
   <div class="drop-row"><button class="btn go" id="btn-fire">🔥 Fire!</button></div>
   <div class="hint">Tap torches to light them with your wand. Light the answer, then tap Fire!</div>
+</section>
+
+<!-- SECRET: GOBLIN ROCK-PAPER-SCISSORS BATTLE -->
+<section id="s-goblin" class="screen">
+  <div class="topbar">
+    <button class="icon-btn" id="goblin-back" aria-label="Back to map">🗺️</button>
+    <div class="game-title" style="margin:0">Goblin Battle!</div>
+    <button class="icon-btn mute-btn" aria-label="Sound on or off">🔊</button>
+  </div>
+  <div class="eq" id="eqg"></div>
+  <div class="scene" id="gscene"></div>
+  <div class="choices" id="rps-row" style="margin-top:18px"></div>
+  <div class="hint">✊ smashes ✌️ &nbsp;·&nbsp; ✌️ cuts ✋ &nbsp;·&nbsp; ✋ covers ✊</div>
 </section>
 
 <!-- MEDIUM LEVEL 1: LIGHT THE DARK CAVE -->
@@ -1006,7 +1021,7 @@ const SONGS={
   cave:{bpm:96,mel:CAVE_MEL,ch:CAVE_CH,lead:'triangle',oct:0,vol:.17,style:'puzzle'}
 };
 // title theme on the landing page and the maps; boss songs whenever a boss (warlock, golem, pirate) is in the level
-const SCREEN_SONG={home:'title',custom:'title',store:'title',map:'title',game:'meadow',bridge:'boss',lava:'boss',puzzle:'puzzle',melt:'golem',cave:'cave',letters:'meadow',crab:'meadow',pbridge:'boss',rescue:'boss',dolphin:'golem'};
+const SCREEN_SONG={home:'title',custom:'title',store:'title',map:'title',game:'meadow',bridge:'boss',lava:'boss',puzzle:'puzzle',melt:'golem',cave:'cave',goblin:'boss',letters:'meadow',crab:'meadow',pbridge:'boss',rescue:'boss',dolphin:'golem'};
 function shiftOct(n,o){if(n==='R'||!o)return n;return n.replace(/\d$/,d=>+d+o)}
 function mtone(ctx,dest,f,t,d,type,vol){
   if(!f)return;const o=ctx.createOscillator(),g=ctx.createGain();
@@ -1093,8 +1108,164 @@ document.addEventListener('pointerdown',()=>{if(!MUSIC.on&&songForScreen())start
 function renderMute(){$$('.mute-btn').forEach(b=>b.textContent=state.muted?'🔇':'🔊')}
 $$('.mute-btn').forEach(b=>b.addEventListener('click',()=>{state.muted=!state.muted;if(state.muted){try{speechSynthesis.cancel()}catch(e){}stopMusic()}else syncMusic();save();renderMute();sfx.pop()}));
 
+
+/* ---------- SECRET: the sneaky goblin (Mathscape map) and his rock-paper-scissors battle ---------- */
+function easterEgg(cls,attrs){
+  const id='ee'+(eggN++),E='M60 8 C96 8 112 70 110 96 C108 128 86 144 60 144 C34 144 12 128 10 96 C8 70 24 8 60 8Z';
+  let zz='';for(let x=-6,k=0;x<=126;x+=12,k++)zz+=`${x},${62+(k%2?8:-8)} `;
+  return `<svg class="${cls||'egg'}" ${attrs||''} viewBox="0 0 120 150" aria-hidden="true"><defs><clipPath id="${id}"><path d="${E}"/></clipPath></defs>
+  <g clip-path="url(#${id})"><rect width="120" height="150" fill="#ffb3d1"/>
+    <rect y="22" width="120" height="16" fill="#b8e6ff"/>
+    <polyline points="${zz}" fill="none" stroke="#b38cff" stroke-width="10" stroke-linejoin="round"/>
+    <rect y="88" width="120" height="20" fill="#a8edb5"/>
+    ${[[24,78],[60,80],[96,78],[36,122],[84,122],[60,124]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5.5" fill="#ffe14d" stroke="#2b2b2b" stroke-width="2"/>`).join('')}
+    <path d="M10 98 l10 -6 l10 6 l10 -6 l10 6 l10 -6 l10 6 l10 -6 l10 6 l10 -6 l10 6 l10 -6" fill="none" stroke="#fff" stroke-width="3"/></g>
+  <path d="${E}" fill="none" stroke="#2b2b2b" stroke-width="5"/>
+  <ellipse cx="40" cy="44" rx="8" ry="14" fill="#fff" opacity=".7" transform="rotate(-20 40 44)"/></svg>`;
+}
+const easterCount=()=>state.progress.easter||0;
+function goblinSVG(){
+  const o='stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round"',G='#7cc35a',D='#5a9a3c';
+  return `<g class="gob-in">
+    <ellipse cx="0" cy="0" rx="46" ry="8" fill="#2b2b2b" opacity=".18"/>
+    <ellipse cx="-16" cy="-6" rx="14" ry="8" fill="#6b3d1e" ${o}/><ellipse cx="16" cy="-6" rx="14" ry="8" fill="#6b3d1e" ${o}/>
+    <rect x="-20" y="-30" width="11" height="24" fill="${G}" ${o}/><rect x="9" y="-30" width="11" height="24" fill="${G}" ${o}/>
+    <g transform="translate(-44 -58) rotate(-12)"><path d="M-22 0 Q-24 -30 0 -32 Q24 -30 22 0 Q20 24 0 24 Q-20 24 -22 0Z" fill="#c8a06a" ${o}/>
+      <path d="M-10 -26 Q0 -48 10 -26Z" fill="#ffb3d1" ${o}/><path d="M-14 -26 Q0 -18 14 -26" fill="none" stroke="#7b4a26" stroke-width="5" stroke-linecap="round"/></g>
+    <path d="M-30 -28 L-24 -84 Q0 -94 24 -84 L30 -28 Z" fill="#8b5a2b" ${o}/>
+    <rect x="-30" y="-48" width="60" height="9" fill="#5b3a1c" ${o}/><rect x="-6" y="-50" width="12" height="13" rx="2" fill="#ffd23f" stroke="#2b2b2b" stroke-width="3"/>
+    <path d="M-24 -80 Q-46 -62 -50 -46" fill="none" stroke="#2b2b2b" stroke-width="13" stroke-linecap="round"/><path d="M-24 -80 Q-46 -62 -50 -46" fill="none" stroke="${G}" stroke-width="7" stroke-linecap="round"/>
+    <g class="gob-arm"><path d="M24 -80 Q46 -70 52 -52" fill="none" stroke="#2b2b2b" stroke-width="13" stroke-linecap="round"/><path d="M24 -80 Q46 -70 52 -52" fill="none" stroke="${G}" stroke-width="7" stroke-linecap="round"/><circle cx="52" cy="-50" r="9" fill="${G}" ${o}/></g>
+    <path d="M-28 -118 L-78 -134 L-34 -100Z" fill="${G}" ${o}/><path d="M-36 -114 L-64 -126 L-38 -106Z" fill="#ff9fb8"/>
+    <path d="M28 -118 L78 -134 L34 -100Z" fill="${G}" ${o}/><path d="M36 -114 L64 -126 L38 -106Z" fill="#ff9fb8"/>
+    <ellipse cx="0" cy="-112" rx="34" ry="30" fill="${G}" ${o}/>
+    <circle cx="-22" cy="-100" r="3" fill="${D}"/><circle cx="24" cy="-124" r="2.5" fill="${D}"/>
+    <path d="M-24 -126 L-6 -120 M24 -126 L6 -120" stroke="#2b2b2b" stroke-width="4" stroke-linecap="round"/>
+    <ellipse cx="-13" cy="-112" rx="8" ry="9" fill="#fff36b" stroke="#2b2b2b" stroke-width="3"/><ellipse cx="13" cy="-112" rx="8" ry="9" fill="#fff36b" stroke="#2b2b2b" stroke-width="3"/>
+    <circle class="gob-eye" cx="-11" cy="-111" r="3.6" fill="#2b2b2b"/><circle class="gob-eye" cx="15" cy="-111" r="3.6" fill="#2b2b2b"/>
+    <path d="M-4 -106 Q2 -90 18 -88 Q8 -96 4 -106Z" fill="${D}" ${o}/>
+    <path class="gob-mouth" d="M-18 -94 Q0 -80 18 -94 Q0 -86 -18 -94Z" fill="#7a1f2b" stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M-10 -91 l3 6 l3 -5 M4 -90 l3 5 l3 -6" fill="#fff" stroke="#2b2b2b" stroke-width="1.5"/>
+    <path d="M-30 -132 Q-6 -176 34 -150 Q14 -146 30 -132 Q0 -140 -30 -132Z" fill="#e74c3c" ${o}/><circle cx="34" cy="-150" r="7" fill="#ffd23f" stroke="#2b2b2b" stroke-width="3"/>
+  </g>`;
+}
+/* the goblin pops up in random places on the Mathscape map, then hides again */
+const GOB={timer:null,hideT:null,on:false,cool:0};
+const GOB_SPOTS=[[210,575],[390,455],[570,578],[750,455],[935,470],[30,500],[210,262],[390,372],[750,372],[935,300],[30,250],[210,190],[390,72],[750,190],[930,90]];
+function goblinStop(){clearTimeout(GOB.timer);clearTimeout(GOB.hideT);GOB.on=false;const g=$('#gob-map');if(g)g.remove()}
+function goblinSchedule(ms){clearTimeout(GOB.timer);GOB.timer=setTimeout(goblinAppear,ms==null?rand(9000,20000):ms)}
+function goblinAppear(){
+  if(currentScreen()!=='map'||!GAME||GAME.id!=='math'){goblinStop();return}
+  const svg=$('#board svg');if(!svg){goblinSchedule();return}
+  const [x,y]=GOB_SPOTS[rand(0,GOB_SPOTS.length-1)],g=document.createElementNS(NS,'g');
+  g.id='gob-map';g.setAttribute('role','button');g.setAttribute('aria-label','A sneaky goblin');g.style.cursor='pointer';
+  g.innerHTML=`<g transform="translate(${x} ${y})"><g class="gob-pop"><circle cx="0" cy="-70" r="80" fill="transparent"/><g transform="scale(.5)">${goblinSVG()}</g></g></g>`;
+  svg.appendChild(g);GOB.on=true;
+  const p=g.querySelector('.gob-pop');
+  p.animate([{transform:`translate(0,40px) scale(.2)`,opacity:0},{transform:'translate(0,-8px) scale(1.08)',opacity:1,offset:.7},{transform:'translate(0,0) scale(1)'}],{duration:450,easing:'ease-out',fill:'forwards'});
+  later2(()=>p.animate([{transform:'rotate(0)'},{transform:'rotate(-8deg)'},{transform:'rotate(8deg)'},{transform:'rotate(0)'}],{duration:500,iterations:3}),600);
+  tone([900,1200,1000,1400],.07,'square',.04);
+  g.addEventListener('click',e=>{e.stopPropagation();if(!GOB.on)return;GOB.on=false;goblinStop();sfx.pop();startGoblin()});
+  GOB.hideT=setTimeout(()=>{if(!g.isConnected)return;GOB.on=false;
+    p.animate([{transform:'scale(1)',opacity:1},{transform:'translate(0,40px) scale(.2)',opacity:0}],{duration:350,easing:'ease-in',fill:'forwards'}).onfinish=()=>g.remove();
+    tone([1200,800],.06,'square',.03);goblinSchedule()},rand(4500,6500));
+}
+const later2=(f,ms)=>setTimeout(f,ms);
+/* rock, paper, scissors battle */
+const RPS={rock:{e:'✊',w:'rock'},paper:{e:'✋',w:'paper'},scissors:{e:'✌️',w:'scissors'}};
+const RPS_BEATS={rock:'scissors',paper:'rock',scissors:'paper'},RPS_WHY={rock:'Rock smashes scissors!',paper:'Paper covers rock!',scissors:'Scissors cut paper!'};
+const GB={you:0,gob:0,busy:true};
+const GBP=[150,340],GBG=[770,410];
+function startGoblin(){
+  clearB();GB.you=0;GB.gob=0;GB.busy=true;show('goblin');buildGoblin();updateGobScore();
+  speak("A sneaky goblin! He has an Easter egg in his bag! Beat him at rock, paper, scissors, and he'll give it to you! Win two times! Pick rock, paper, or scissors!");
+  gobSay('Hee hee! Play with me!');later(()=>gobSay(''),3800);
+  later(()=>{GB.busy=false;$$('#rps-row .rps').forEach(b=>b.disabled=false)},2500);
+}
+function buildGoblin(){
+  const a=avatar(me()).replace(/^<svg[^>]*>|<\/svg>$/g,''),o='stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round"';
+  const tree=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-8" y="-40" width="16" height="44" fill="#7b4a26" ${o}/><circle cx="0" cy="-70" r="44" fill="#4caf50" ${o}/><circle cx="-24" cy="-50" r="26" fill="#4caf50" ${o}/><circle cx="24" cy="-50" r="26" fill="#4caf50" ${o}/></g>`;
+  const mush=(x,y,c)=>`<g transform="translate(${x} ${y})"><rect x="-6" y="-16" width="12" height="16" rx="4" fill="#fff6e8" ${o}/><path d="M-20 -14 Q-20 -36 0 -36 Q20 -36 20 -14Z" fill="${c}" ${o}/><circle cx="-7" cy="-26" r="3.5" fill="#fff"/><circle cx="7" cy="-22" r="3" fill="#fff"/></g>`;
+  const bub=(id,x)=>`<g id="${id}" style="opacity:0;transition:opacity .2s"><circle cx="${x}" cy="120" r="66" fill="#fff" ${o}/><path d="M${x-16} 182 L${x} 212 L${x+16} 182" fill="#fff" ${o}/><rect x="${x-18}" y="176" width="36" height="12" fill="#fff"/>
+    <text class="rpsh" x="${x}" y="148" text-anchor="middle" font-size="74" style="transform-box:fill-box;transform-origin:50% 50%">✊</text></g>`;
+  $('#gscene').innerHTML=`<svg viewBox="0 0 1000 460" xmlns="${NS}">
+  <rect width="1000" height="460" fill="#cdeeff"/><circle cx="880" cy="70" r="40" fill="#ffd23f" ${o}/>
+  ${tree(60,330,1)}${tree(950,320,1.1)}${tree(470,300,.8)}
+  <path d="M0 330 Q250 310 500 330 T1000 326 V460 H0Z" fill="#7bd36b" ${o}/>
+  ${mush(380,420,'#e74c3c')}${mush(600,428,'#a06cd5')}${mush(900,440,'#e74c3c')}
+  <text x="500" y="90" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="60" fill="#2b2b2b" stroke="#fff" stroke-width="8" paint-order="stroke">VS</text>
+  ${bub('rps-you',250)}${bub('rps-gob',740)}
+  <g id="gb-pl"><svg x="${GBP[0]-55}" y="${GBP[1]-60}" width="130" height="163" viewBox="0 0 120 150">${a}</svg>${wandG(me().wand,GBP[0]+52,GBP[1]+64,'wandg')}</g>
+  <g id="gb-gob" style="transform:translate(${GBG[0]}px,${GBG[1]}px)">${goblinSVG()}
+    <g id="gobsay" style="opacity:0;transition:opacity .2s" transform="translate(-300 -190)"><rect x="0" y="0" width="240" height="46" rx="20" fill="#fff" ${o}/><text id="gobsayt" x="120" y="30" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="21" fill="#2b2b2b"></text></g></g>
+  <g id="fxg"></g>
+  </svg>`;
+  $('#rps-row').innerHTML=Object.entries(RPS).map(([k,v],i)=>`<button class="num rps" data-h="${k}" disabled style="background:${['#ffd9a8','#c9f6d0','#d3e9ff'][i]};animation-delay:${.1+i*.08}s"><span>${v.e}</span><small>${v.w}</small></button>`).join('');
+  $$('#rps-row .rps').forEach(b=>b.addEventListener('click',()=>rpsPick(b.dataset.h)));
+}
+function gobSay(t){const g=$('#gobsay');if(!g)return;$('#gobsayt').textContent=t;g.style.opacity=t?1:0}
+function updateGobScore(){
+  const stars=(n,c)=>[0,1].map(i=>`<span style="color:${i<n?c:'#c9ced4'};-webkit-text-stroke:2px #2b2b2b">★</span>`).join('');
+  $('#eqg').innerHTML=`<span class="eqb g">${esc(me().name)} ${stars(GB.you,'#ffd23f')}</span><span class="op">vs</span><span class="eqb p">Goblin ${stars(GB.gob,'#7cc35a')}</span>`;
+}
+function rpsPick(h){
+  if(GB.busy)return;GB.busy=true;$$('#rps-row .rps').forEach(b=>b.disabled=true);
+  const keys=Object.keys(RPS),g=keys[rand(0,2)];
+  const you=$('#rps-you'),gob=$('#rps-gob');[you,gob].forEach(b=>{b.querySelector('.rpsh').textContent='✊';b.style.opacity=1});
+  speak('Rock, paper, scissors, shoot!');
+  [0,1,2].forEach(k=>later(()=>{tone([500+k*120],.1,'square',.05);
+    [you,gob].forEach(b=>b.querySelector('.rpsh').animate([{transform:'translateY(0)'},{transform:'translateY(-16px)'},{transform:'translateY(0)'}],{duration:320}))},k*450));
+  later(()=>{you.querySelector('.rpsh').textContent=RPS[h].e;gob.querySelector('.rpsh').textContent=RPS[g].e;tone([800,1100],.1,'triangle',.06);
+    [you,gob].forEach(b=>b.querySelector('.rpsh').animate([{transform:'scale(.4)'},{transform:'scale(1.2)'},{transform:'scale(1)'}],{duration:300}))},1450);
+  later(()=>rpsResult(h,g),2000);
+}
+function rpsResult(h,g){
+  const gb=$('#gb-gob');
+  if(h===g){speak(`You both picked ${RPS[h].w}! Same! Go again!`);gobSay('Again! Again!');tone([600,600],.1,'triangle',.05)}
+  else if(RPS_BEATS[h]===g){
+    GB.you++;sfx.yay();zapAt('wandg','fxg',GBP[0]+52,GBP[1]+64,GBG[0],GBG[1]-90);
+    later(()=>{gb.animate([{transform:`translate(${GBG[0]}px,${GBG[1]}px) rotate(0)`},{transform:`translate(${GBG[0]+10}px,${GBG[1]}px) rotate(12deg)`},{transform:`translate(${GBG[0]-10}px,${GBG[1]}px) rotate(-12deg)`},{transform:`translate(${GBG[0]}px,${GBG[1]}px) rotate(0)`}],{duration:500});gobSay(GB.you>=2?'Oh no!':'Hey! No fair!')},450);
+    speak(`${RPS_WHY[h]} You win!`);
+  }else{
+    GB.gob++;sfx.oops();gobSay('Hee hee hee!');
+    gb.animate([{transform:`translate(${GBG[0]}px,${GBG[1]}px)`},{transform:`translate(${GBG[0]}px,${GBG[1]-30}px)`},{transform:`translate(${GBG[0]}px,${GBG[1]}px)`}],{duration:350,iterations:2});
+    speak(`${RPS_WHY[g]} The goblin wins that one!`);
+  }
+  updateGobScore();
+  if(GB.you>=2){later(goblinWin,2600);return}
+  if(GB.gob>=2){later(goblinLose,2600);return}
+  later(()=>{gobSay('');$('#rps-you').style.opacity=0;$('#rps-gob').style.opacity=0;speak('Pick again!');GB.busy=false;$$('#rps-row .rps').forEach(b=>b.disabled=false)},3000);
+}
+function goblinWin(){
+  gobSay('You win! Take it!');speak("You beat the goblin! He's giving you his Easter egg!");
+  ['#rps-you','#rps-gob'].forEach(s=>$(s).style.opacity=0);
+  const e=document.createElementNS(NS,'g');e.innerHTML=`<svg x="-30" y="-38" width="60" height="75" viewBox="0 0 120 150">${easterEgg().replace(/^<svg[^>]*>|<\/svg>$/g,'')}</svg>`;
+  $('#fxg').appendChild(e);
+  later(()=>{tone([600,900,1200],.1,'triangle',.06);e.animate(arcFrames(GBG[0]-50,GBG[1]-60,GBP[0]+20,GBP[1]-80,180,0,720,18),{duration:1100,easing:'linear',fill:'forwards'})},1200);
+  later(()=>celebrate({els:['#gb-pl'],fx:'#fxg',tip:wandTip(GBP[0]+52,GBP[1]+64)},goblinReward),2600);
+}
+function goblinReward(){
+  state.progress.easter=easterCount()+1;save();
+  sfx.win();confetti(80);const n=easterCount();
+  modal(`<div class="rays">${easterEgg('big-egg')}</div>
+    <h2>You found an Easter Egg!</h2>
+    <p>You beat the sneaky goblin at rock, paper, scissors! You have <b>${n}</b> Easter egg${n===1?'':'s'}. Keep collecting them. Maybe they will be magic someday!</p>
+    <button class="btn go" id="m-ok">🗺️ Back to the map</button>`);
+  speak(`Hooray ${me().name}! You got an Easter egg! You have ${n} Easter egg${n===1?'':'s'}!`);
+  $('#m-ok').onclick=()=>{closeModal();goblinLeave()};
+}
+function goblinLose(){
+  gobSay('I win! Hee hee!');speak('The goblin won this time! Watch for him on the map and try again!');
+  const gb=$('#gb-gob');
+  gb.animate([{transform:`translate(${GBG[0]}px,${GBG[1]}px)`},{transform:`translate(${GBG[0]}px,${GBG[1]-30}px) rotate(-8deg)`},{transform:`translate(${GBG[0]}px,${GBG[1]}px)`},{transform:`translate(${GBG[0]}px,${GBG[1]-30}px) rotate(8deg)`},{transform:`translate(${GBG[0]}px,${GBG[1]}px)`}],{duration:900,iterations:2});
+  later(()=>{gobSay('');gb.animate([{transform:`translate(${GBG[0]}px,${GBG[1]}px)`},{transform:`translate(${GBG[0]+400}px,${GBG[1]}px)`}],{duration:900,easing:'ease-in',fill:'forwards'})},2200);
+  later(goblinLeave,4200);
+}
+function goblinLeave(hush){clearB();if(hush)try{speechSynthesis.cancel()}catch(e){}GOB.cool=Date.now();openMap()}
+$('#goblin-back').addEventListener('click',()=>{sfx.pop();goblinLeave(true)});
+
 /* ---------- screens ---------- */
-function show(name){$$('.screen').forEach(s=>s.classList.toggle('active',s.id==='s-'+name));$('#floaters').style.display=name==='home'?'':'none';window.scrollTo(0,0);if(actx)syncMusic();else stopMusic()}
+function show(name){$$('.screen').forEach(s=>s.classList.toggle('active',s.id==='s-'+name));goblinStop();if(name==='map'&&GAME&&GAME.id==='math')goblinSchedule(Date.now()-GOB.cool<30000?25000:rand(5000,12000));$('#floaters').style.display=name==='home'?'':'none';window.scrollTo(0,0);if(actx)syncMusic();else stopMusic()}
 
 /* clouds */
 (function(){const c=$('#clouds');for(let i=0;i<5;i++){const d=document.createElement('div');d.className='cloud';const w=rand(90,170);d.style.cssText=`width:${w}px;height:${w*.35}px;top:${rand(4,40)}vh;animation-duration:${rand(40,80)}s;animation-delay:-${rand(0,60)}s`;c.appendChild(d)}})();
@@ -1187,7 +1358,7 @@ const nounOf=t=>EGG_TYPES[t].gem?'gem':'egg';
 function openStore(){markOpenedAll();renderStore();show('store');speak('Welcome to the store! Trade your eggs and gems, and unlock cool things with a ruby egg or a diamond!')}
 function renderStore(){
   const g=state.progress.gems,c=me();
-  $('#store-eggs').innerHTML=ALL_ORDER.map(t=>egg('','',t)+`<span>×${g[t]}</span>`).join('<span style="width:6px"></span>');
+  $('#store-eggs').innerHTML=ALL_ORDER.map(t=>egg('','',t)+`<span>×${g[t]}</span>`).join('<span style="width:6px"></span>')+(easterCount()?`<span style="width:6px"></span>${easterEgg()}<span>×${easterCount()}</span>`:'');
   const canBuy=g.ruby>=PRICE||g.diamond>=PRICE;
   $('#trades').innerHTML=TRADES.map(([a,b],i)=>`<button class="trade" data-i="${i}" ${g[a]<3?'disabled':''} aria-label="Trade 3 ${EGG_TYPES[a].name} for 1 ${EGG_TYPES[b].name}">3 ${egg('','',a)} → 1 ${egg('','',b)}</button>${i===2?'<div style="flex-basis:100%;height:0"></div>':''}`).join('');
   $('#store-items').innerHTML=STORE.map(cat=>`<div class="store-cat"><h4>${cat.cat}</h4><div class="store-row">${cat.items.map(([k,v,label])=>{
@@ -1243,7 +1414,7 @@ function openMap(){renderMap();show('map')}
 function renderMap(){markOpened();
   const mt=$('#map-title');mt.innerHTML=logoHTML(GAME.title);
   $('#map-player').innerHTML=avatar(me())+`<span>${esc(me().name)}</span>`;
-  $('#map-eggs').innerHTML=EGG_ORDER.map(t=>egg('','',t)+`<span>×${gems()[t]}</span>`).join('<span style="width:6px"></span>');
+  $('#map-eggs').innerHTML=EGG_ORDER.map(t=>egg('','',t)+`<span>×${gems()[t]}</span>`).join('<span style="width:6px"></span>')+(GAME.id==='math'&&easterCount()?`<span style="width:6px"></span>${easterEgg()}<span>×${easterCount()}</span>`:'');
   const pts=LEVELS.map(l=>[l.x,l.y]);
   let d='M'+pts[0].join(' ');for(let i=1;i<pts.length;i++)d+=' L'+pts[i].join(' ');
   const bands=WORLDS.map((w,i)=>{const top=[400,210,0][i],h=[200,190,210][i];return `<rect x="0" y="${top}" width="960" height="${h}" fill="${w.color}"/>
