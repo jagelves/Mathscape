@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mathscape</title>
+<meta name="claude:search" content="A colorful learning game for young children with two parts: Mathscape for counting, adding and taking away, and Letterscape for letters and short words. Kids pick an explorer with a magic wand, hop along a board-game map and play story levels with dragons, a warlock, a friendly bat, pirates and a dolphin. Similar to toddler educational web games.">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#2b2b2b;--sun:#ffd23f;--sky:#8fd3f4;--grass:#7ccf5b;--paper:#fffaf0;--pink:#ff7eb6;--blue:#4fa8ff}
@@ -281,6 +282,9 @@ button{font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulatio
 #vtiles .num{width:clamp(64px,11vw,100px);height:clamp(76px,13vw,116px);font-size:clamp(42px,8vw,68px)}
 #vtiles .num.used{opacity:.25;pointer-events:none}
 .bat-wl,.bat-wr{transform-box:fill-box}
+.ff{cursor:pointer}.ffw{animation:ffw .14s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes ffw{to{transform:scaleY(.55)}}
+.cplate.on .cglow{animation:cglow .9s ease-in-out infinite alternate}@keyframes cglow{from{opacity:.15}to{opacity:.85}}
 .bat-wl{transform-origin:100% 30%}.bat-wr{transform-origin:0% 30%}
 .flapping .bat-wl{animation:batL .18s ease-in-out infinite alternate}
 .flapping .bat-wr{animation:batR .18s ease-in-out infinite alternate}
@@ -438,6 +442,19 @@ button{font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulatio
   <div class="scene" id="mscene"></div>
   <div class="drop-row"><button class="btn go" id="btn-fire">🔥 Fire!</button></div>
   <div class="hint">Tap torches to light them with your wand. Light the answer, then tap Fire!</div>
+</section>
+
+<!-- MEDIUM LEVEL 1: LIGHT THE DARK CAVE -->
+<section id="s-cave" class="screen">
+  <div class="topbar">
+    <button class="icon-btn" id="cave-back" aria-label="Back to map">🗺️</button>
+    <div class="shell-wrap" id="cprogress"></div>
+    <button class="icon-btn mute-btn" aria-label="Sound on or off">🔊</button>
+  </div>
+  <div class="game-title">Light Up the Dark Cave!</div>
+  <div class="eq" id="eq11"></div>
+  <div class="scene" id="cscene" style="background:#1b1430"></div>
+  <div class="hint">Find the firefly with the torch's number and tap it. Tap a torch's number to hear it.</div>
 </section>
 
 <!-- LETTERSCAPE LEVEL 1: BEACH TREASURE CHESTS -->
@@ -823,10 +840,10 @@ const GAMES={
     worlds:[{id:'easy',tier:'Easy',name:'Easy · Dragon Meadow',color:'#9be07a',tile:'#5cc96b',y:500,xs:[120,300,480,660,840]},
             {id:'medium',tier:'Medium',name:'Medium · Crystal Caves',color:'#b9a6f2',tile:'#8e6ee0',y:310,xs:[840,660,480,300,120]},
             {id:'hard',tier:'Hard',name:'Hard · Volcano Peak',color:'#ffab8a',tile:'#ff6b4a',y:120,xs:[120,300,480,660,840]}],
-    levelEgg:{'easy-1':'gold','easy-2':'sapphire','easy-3':'sapphire','easy-4':'emerald','easy-5':'ruby'},
-    built:{'easy-1':true,'easy-2':true,'easy-3':true,'easy-4':true,'easy-5':true},
+    levelEgg:{'easy-1':'gold','easy-2':'sapphire','easy-3':'sapphire','easy-4':'emerald','easy-5':'ruby','medium-1':'gold'},
+    built:{'easy-1':true,'easy-2':true,'easy-3':true,'easy-4':true,'easy-5':true,'medium-1':true},
     req:{'easy-2':{gold:3},'easy-3':{gold:3,sapphire:3},'easy-4':{gold:3,sapphire:6},'easy-5':{gold:3,sapphire:6,emerald:3}},
-    from:{gold:'Level 1',sapphire:'Levels 2 and 3',emerald:'Level 4',ruby:'Level 5'}},
+    from:{gold:'Level 1 and Medium Level 1',sapphire:'Levels 2 and 3',emerald:'Level 4',ruby:'Level 5'}},
   letter:{id:'letter',title:'Letterscape',noun:'gem',order:['topaz','amethyst','aqua','diamond'],def:'topaz',
     worlds:[{id:'beach',tier:'Easy',name:'Easy · Sunny Beach',color:'#ffe3a3',tile:'#f39c12',y:500,xs:[120,300,480,660,840]},
             {id:'reef',tier:'Medium',name:'Medium · Coral Reef',color:'#8fd8ef',tile:'#1ea7c9',y:310,xs:[840,660,480,300,120]},
@@ -911,6 +928,9 @@ function speak(t,queue){
   };
   say(0);
 }
+/* say a letter by its name ("bee"), so voices never read it as "capital B" */
+const LNAMES={a:'ay',b:'bee',c:'see',d:'dee',e:'ee',f:'eff',g:'jee',h:'aitch',i:'eye',j:'jay',k:'kay',l:'ell',m:'em',n:'en',o:'oh',p:'pee',q:'cue',r:'ar',s:'ess',t:'tee',u:'you',v:'vee',w:'double you',x:'ex',y:'why',z:'zee'};
+const LN=c=>LNAMES[String(c).toLowerCase()]||c;
 function openVoices(){
   const vs=englishVoices();
   const list=vs.length?vs.slice(0,12).map((v,i)=>`<button class="chip vchip ${voice&&v.name===voice.name?'on':''}" data-i="${i}">${voiceScore(v)>=10?'⭐ ':''}${esc(v.name.replace(/Microsoft |Google |\(.*?\)/g,'').trim()||v.name)}</button>`).join(''):'<p>No voices found on this device.</p>';
@@ -969,15 +989,24 @@ const GOLEM_MEL=[
   ['A5',1],['G5',.5],['F5',.5],['E5',1],['C#5',1]
 ];
 const GOLEM_CH=[['D','F','A'],['Bb','D','F'],['C','E','G'],['A','C#','E'],['D','F','A'],['G','Bb','D'],['Bb','D','F','C','E','G'],['A','C#','E']];
+// cave theme: E minor, soft and drippy (music-box arpeggios)
+const CAVE_MEL=[
+  ['E5',1],['G5',1],['B5',1.5],['A5',.5], ['G5',1],['E5',1],['D5',2],
+  ['C5',1],['E5',1],['G5',1],['F#5',1],   ['E5',3],['R',1],
+  ['G5',.5],['A5',.5],['B5',1],['D6',1],['B5',1], ['A5',1],['G5',1],['A5',2],
+  ['B5',1],['G5',1],['E5',1],['F#5',1],   ['E5',3],['R',1]
+];
+const CAVE_CH=[['E','G','B'],['G','B','D'],['C','E','G'],['E','G','B'],['G','B','D'],['D','F#','A'],['C','E','G'],['E','G','B']];
 const SONGS={
   title:{bpm:126,mel:TITLE_MEL,ch:TITLE_CH,lead:'square',oct:0,vol:.32,style:'title'},
   meadow:{bpm:112,mel:TITLE_MEL,ch:TITLE_CH,lead:'triangle',oct:1,vol:.16,style:'meadow'},
   boss:{bpm:152,mel:BOSS_MEL,ch:BOSS_CH,lead:'square',oct:0,vol:.15,style:'boss'},
   puzzle:{bpm:100,mel:PUZ_MEL,ch:PUZ_CH,lead:'triangle',oct:0,vol:.17,style:'puzzle'},
-  golem:{bpm:138,mel:GOLEM_MEL,ch:GOLEM_CH,lead:'square',oct:0,vol:.15,style:'golem'}
+  golem:{bpm:138,mel:GOLEM_MEL,ch:GOLEM_CH,lead:'square',oct:0,vol:.15,style:'golem'},
+  cave:{bpm:96,mel:CAVE_MEL,ch:CAVE_CH,lead:'triangle',oct:0,vol:.17,style:'puzzle'}
 };
 // title theme on the landing page and the maps; boss songs whenever a boss (warlock, golem, pirate) is in the level
-const SCREEN_SONG={home:'title',custom:'title',store:'title',map:'title',game:'meadow',bridge:'boss',lava:'boss',puzzle:'puzzle',melt:'golem',letters:'meadow',crab:'meadow',pbridge:'boss',rescue:'boss',dolphin:'golem'};
+const SCREEN_SONG={home:'title',custom:'title',store:'title',map:'title',game:'meadow',bridge:'boss',lava:'boss',puzzle:'puzzle',melt:'golem',cave:'cave',letters:'meadow',crab:'meadow',pbridge:'boss',rescue:'boss',dolphin:'golem'};
 function shiftOct(n,o){if(n==='R'||!o)return n;return n.replace(/\d$/,d=>+d+o)}
 function mtone(ctx,dest,f,t,d,type,vol){
   if(!f)return;const o=ctx.createOscillator(),g=ctx.createGain();
@@ -1351,7 +1380,7 @@ function tileClick(t){
     else speak('That space is locked. Finish the space before it first!');return}
   sfx.step();state.pos=l.id;save();moveToken(l);
   setTimeout(()=>{
-    if(BUILT[l.id]){({'easy-1':startGame,'easy-2':startBridge,'easy-3':startLava,'easy-4':startPuzzle,'easy-5':startMelt,'beach-1':startLetters,'beach-2':startCrab,'beach-3':startPirate,'beach-4':startRescue,'beach-5':startDolphin})[l.id]()}
+    if(BUILT[l.id]){({'easy-1':startGame,'easy-2':startBridge,'easy-3':startLava,'easy-4':startPuzzle,'easy-5':startMelt,'medium-1':startCave,'beach-1':startLetters,'beach-2':startCrab,'beach-3':startPirate,'beach-4':startRescue,'beach-5':startDolphin})[l.id]()}
     else{
       const golem=l.id==='easy-5';
       modal(`<div class="rays">${egg('big-egg','',LEVEL_EGG[l.id]||GAME.def)}</div><h2>${l.world.tier} Level ${l.n}</h2>
@@ -2605,13 +2634,263 @@ function meltReward(){
     const gl=goalLine(),txt=opened.length?`<b>${levelName(opened[0])}</b> is open!`:gl.html;
     modal(`<div class="rays">${egg('big-egg','','ruby')}</div>
       <h2>You melted the Chocolate Golem!</h2>
-      <p>The warlock ran away, and Flutter the bat slurped up the chocolate! You finished <b>Dragon Meadow</b> and built a <b>Ruby Egg</b>. Flutter is leading you to the <b>Crystal Caves</b> — coming soon! ${txt}</p>
+      <p>The warlock ran away, and Flutter the bat slurped up the chocolate! You finished <b>Dragon Meadow</b> and built a <b>Ruby Egg</b>. Flutter is leading you to the <b>Crystal Caves</b>! ${txt}</p>
       <button class="btn go" id="m-ok">🗺️ To the map</button>`);
     speak(`Hooray ${me().name}! You melted the chocolate golem and got a ruby egg! You finished Dragon Meadow! Flutter the bat is taking you to the Crystal Caves!`);
     $('#m-ok').onclick=()=>toMapAfterWin(opened);
 }
 $('#btn-fire').addEventListener('click',fireTorches);
 $('#melt-back').addEventListener('click',()=>{clearB();sfx.pop();try{speechSynthesis.cancel()}catch(e){}openMap()});
+
+
+/* ---------- MEDIUM LEVEL 1: Light the Dark Cave (number recognition 11-20) — Flutter the bat is our guide ---------- */
+const CROOMS=[
+  {lo:11,hi:15,k:3,speed:7000,theme:'crystal'},
+  {lo:11,hi:20,k:4,speed:6000,theme:'bats'},
+  {lo:11,hi:20,k:4,speed:5000,theme:'gems',flip:true}
+];
+const CTX=[340,590,840],CFY=148,CHAND=[121,437];
+const C={room:0,torch:0,nums:[],busy:true,ff:[],bat:[1100,120]};
+const tenSay=n=>n===20?'20 is ten and ten':`${n} is ten and ${n-10}`;
+function startCave(){
+  clearB();C.room=0;show('cave');renderShell('#cprogress',0,false,'gold',3);loadRoom(true);
+}
+function cOpts(n){
+  const R=CROOMS[C.room],set=new Set([n]),tricky=[n-1,n+1].filter(x=>x>=R.lo&&x<=R.hi);shuffle(tricky);
+  if(R.flip&&n%10&&n!==11)set.add(+String(n).split('').reverse().join('')); // 13 vs 31: a classic mix-up
+  while(set.size<R.k&&tricky.length)set.add(tricky.pop());
+  while(set.size<R.k)set.add(rand(R.lo,R.hi));
+  return shuffle([...set]);
+}
+function cCrys(x,y,c,s,flip){const o='stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round"';
+  return `<g transform="translate(${x} ${y}) scale(${s},${flip?-s:s})"><polygon points="-26,0 -34,-40 -20,-62 -10,-30 -4,0" fill="${c}" ${o}/>
+  <polygon points="-8,0 -4,-70 8,-96 18,-66 14,0" fill="${c}" ${o}/><polygon points="10,0 22,-44 36,-52 34,-16 28,0" fill="${c}" ${o}/>
+  <path d="M3 -74 L6 -22" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".6"/></g>`}
+function cBabyBat(i,x,y,c){const o='stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round"';
+  return `<line x1="${x}" y1="0" x2="${x}" y2="${y-26}" stroke="#2b2b2b" stroke-width="3"/>
+  <g class="cbb" id="cbb${i}" transform="translate(${x} ${y})"><g class="cbbi" style="transform-box:fill-box;transform-origin:50% 0">
+    <path d="M-4 -26 L-6 -18 M4 -26 L6 -18" stroke="#2b2b2b" stroke-width="3" stroke-linecap="round"/>
+    <path d="M-20 -14 Q-28 6 -12 22 L0 14 L12 22 Q28 6 20 -14 Z" fill="${c}" ${o} opacity=".85"/>
+    <ellipse cx="0" cy="2" rx="15" ry="19" fill="${c}" ${o}/>
+    <path d="M-12 16 L-15 32 L-4 20Z M12 16 L15 32 L4 20Z" fill="${c}" ${o}/>
+    <g class="ez"><path d="M-9 8 q4 4 8 0 M1 8 q4 4 8 0" fill="none" stroke="#2b2b2b" stroke-width="2.5" stroke-linecap="round"/></g>
+    <g class="eo" style="opacity:0"><circle cx="-5" cy="8" r="4.5" fill="#fff" stroke="#2b2b2b" stroke-width="2"/><circle cx="6" cy="8" r="4.5" fill="#fff" stroke="#2b2b2b" stroke-width="2"/><circle cx="-5" cy="9" r="2" fill="#2b2b2b"/><circle cx="6" cy="9" r="2" fill="#2b2b2b"/></g>
+    <path d="M-4 -4 Q0 -8 4 -4" fill="none" stroke="#2b2b2b" stroke-width="2.5" stroke-linecap="round"/>
+  </g><g class="chi" style="opacity:0"><rect x="-76" y="-4" width="54" height="32" rx="14" fill="#fff" stroke="#2b2b2b" stroke-width="3"/><text x="-49" y="19" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="19" fill="#2b2b2b">Hi!</text></g></g>`}
+function cGems(x,y){const o='stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round"',G=['#ff4757','#4fa8ff','#2ecc71','#ffd23f','#a66bd8'];
+  let s='';[[-50,0,0],[-22,-6,1],[8,0,2],[36,-4,3],[-34,-22,4],[0,-26,0],[26,-20,2],[-12,-44,3]].forEach(([dx,dy,k],j)=>{const gx=x+dx,gy=y+dy;
+    s+=j%3===2?`<ellipse cx="${gx}" cy="${gy-6}" rx="14" ry="9" fill="#ffd23f" ${o}/><ellipse cx="${gx}" cy="${gy-8}" rx="7" ry="4" fill="#fff3a6"/>`
+      :`<polygon points="${gx-14},${gy-14} ${gx+14},${gy-14} ${gx+20},${gy-6} ${gx},${gy+10} ${gx-20},${gy-6}" fill="${G[k]}" ${o}/><path d="M${gx-8} ${gy-10} L${gx-3} ${gy-10}" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`});
+  return s}
+function cGoodies(th){
+  const P=['#7fe3ff','#ff9fd0','#b38cff','#7be07b','#ffd23f'];
+  return CTX.map((x,i)=>{let g='';
+    if(th==='crystal')g=cCrys(x-92,484,P[i%5],.9)+cCrys(x+88,484,P[(i+1)%5],.7)+cCrys(x+40,16,P[(i+2)%5],.6,true);
+    else if(th==='bats')g=cBabyBat(i,x-100,124,['#ff9fd0','#7fd8c9','#ffb36b'][i])+cCrys(x-90,484,P[(i+2)%5],.6);
+    else g=cGems(x-70,484)+cCrys(x+90,484,P[i%5],.8);
+    return `<g class="cgood" id="cgood${i}">${g}</g>`}).join('');
+}
+function cTorch(i){const x=CTX[i],o='stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round"',n=C.nums[i];
+  return `<g class="ctorch" id="ct${i}">
+    <path d="M${x-6} 214 L${x-4} 166 H${x+4} L${x+6} 214Z" fill="#7b4a26" ${o}/>
+    <path d="M${x-20} 152 h40 l-8 18 h-24 Z" fill="#8a8298" ${o}/>
+    <g class="cflame" style="opacity:0;transition:opacity .25s">
+      <circle cx="${x}" cy="${CFY-6}" r="34" fill="#ffd23f" opacity=".3"/>
+      <path class="flame" d="M${x} ${CFY-40} Q${x+20} ${CFY-14} ${x+12} ${CFY+6} Q${x} ${CFY+14} ${x-12} ${CFY+6} Q${x-20} ${CFY-14} ${x} ${CFY-40}Z" fill="#ff7b29" ${o}/>
+      <path class="flame" d="M${x} ${CFY-20} Q${x+9} ${CFY-6} ${x+6} ${CFY+4} Q${x} ${CFY+8} ${x-6} ${CFY+4} Q${x-9} ${CFY-6} ${x} ${CFY-20}Z" fill="#ffd23f"/>
+    </g>
+    <g class="cplate" data-i="${i}" style="cursor:pointer">
+      <rect class="cglow" x="${x-56}" y="212" width="112" height="76" rx="22" fill="#fff3b0" opacity=".18"/>
+      <rect x="${x-46}" y="220" width="92" height="60" rx="14" fill="#efe6ff" ${o}/>
+      <text class="cnum" x="${x}" y="266" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="44" fill="#2b2b2b">${n}</text>
+    </g>
+  </g>`}
+function buildCave(){
+  const R=CROOMS[C.room],a=avatar(me()).replace(/^<svg[^>]*>|<\/svg>$/g,''),o='stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round"';
+  let tites='';const D=[60,34,80,46,26,70,40,92,30,58,74,38,64,28,86];
+  for(let k=0;k<15;k++){const x=k*70;tites+=`<path d="M${x} 0 L${x+22} ${D[(k+C.room*4)%15]} L${x+44} 0Z" fill="#5a4890" ${o}/>`}
+  let mites='';[[180,480,40],[470,482,30],[720,480,46],[930,480,34]].forEach(([x,y,h])=>mites+=`<path d="M${x-18} ${y} L${x} ${y-h} L${x+18} ${y}Z" fill="#4c3d7a" ${o}/>`);
+  $('#cscene').innerHTML=`<svg viewBox="0 0 1000 560" xmlns="${NS}">
+  <defs><radialGradient id="chole"><stop offset="0" stop-color="#000"/><stop offset=".6" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient>
+    <mask id="cmask" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="560"><rect width="1000" height="560" fill="#fff"/>
+      <circle cx="90" cy="400" r="140" fill="url(#chole)"/>${CTX.map((x,i)=>`<circle id="chole${i}" cx="${x}" cy="270" r="0" fill="url(#chole)"/>`).join('')}</mask></defs>
+  <rect width="1000" height="560" fill="#4a3a78"/>
+  <g fill="#41336c"><ellipse cx="200" cy="230" rx="140" ry="70"/><ellipse cx="640" cy="300" rx="170" ry="80"/><ellipse cx="900" cy="200" rx="90" ry="60"/><ellipse cx="420" cy="150" rx="110" ry="50"/></g>
+  <ellipse cx="990" cy="400" rx="44" ry="86" fill="#1a1230" ${o}/>
+  ${tites}
+  <path d="M0 480 Q250 466 500 482 T1000 478 V560 H0Z" fill="#33285a" ${o}/>${mites}
+  <g id="cgoods">${cGoodies(R.theme)}</g>
+  <g id="cwl" style="opacity:0;transform:translate(870px,482px) scale(.85)">${warlockSVG('c')}</g>
+  <rect id="cdark" width="1000" height="560" fill="#06040c" opacity=".93" mask="url(#cmask)" style="transition:opacity 1.4s" pointer-events="none"/>
+  <g id="ctorches">${[0,1,2].map(cTorch).join('')}</g>
+  <g id="chints"></g>
+  <g id="pl11"><svg x="30" y="330" width="110" height="138" viewBox="0 0 120 150">${a}</svg>${wandG(me().wand,CHAND[0],CHAND[1],'wand11')}</g>
+  <g id="cbat" class="flapping"><g>${batSVG().replace(/id="bat/g,'id="cbat')}</g></g>
+  <g id="cff"></g>
+  <g id="fx11"></g>
+  <rect id="cfade" width="1000" height="560" fill="#000" opacity="0" pointer-events="none"/>
+  </svg>`;
+  $('#cff').addEventListener('click',onFireflyTap);
+  $('#ctorches').addEventListener('click',e=>{const p=e.target.closest('.cplate');if(!p)return;const i=+p.dataset.i,n=C.nums[i];tone([700,900],.07,'triangle',.05);speak(`${n}. ${tenSay(n)}.`);showTen(i)});
+  $('#cbat').style.transform=`translate(${C.bat[0]}px,${C.bat[1]}px) scale(1.1)`;
+}
+function cBatSay(t){const g=$('#cbatsay');if(!g)return;$('#cbatsayt').textContent=t;g.style.opacity=t?1:0}
+function cBatTo(x,y,dur){const b=$('#cbat'),f=C.bat;C.bat=[x,y];
+  return b.animate([{transform:`translate(${f[0]}px,${f[1]}px) scale(1.1)`},{transform:`translate(${(f[0]+x)/2}px,${Math.min(f[1],y)-40}px) scale(1.1)`},{transform:`translate(${x}px,${y}px) scale(1.1)`}],{duration:dur||900,easing:'ease-in-out',fill:'forwards'})}
+function updateEq11(){
+  const left=3-C.torch,n=C.nums[C.torch];
+  $('#eq11').innerHTML=(C.torch<3?`<button class="eqb r ysay-btn" id="csay-btn" aria-label="Hear the number again">🔊</button><span class="eqb p">🔦 Find <b style="margin-left:8px;font-size:1.2em">${n}</b></span>`:'')+`<span class="eqb r">🔥 × ${left}</span>`;
+  const b=$('#csay-btn');if(b)b.onclick=()=>{if(C.torch<3)speak(`Find firefly ${C.nums[C.torch]}!`)};
+}
+function loadRoom(first){
+  const R=CROOMS[C.room],pool=[];for(let n=R.lo;n<=R.hi;n++)pool.push(n);shuffle(pool);
+  C.nums=pool.slice(0,3);C.torch=0;C.busy=true;C.bat=[-120,120];
+  buildCave();updateEq11();
+  const fd=$('#cfade');fd.style.opacity=1;fd.animate([{opacity:1},{opacity:0}],{duration:700,fill:'forwards'});
+  $('#pl11').animate([{transform:'translate(-160px,0)'},{transform:'translate(0,0)'}],{duration:900,easing:'ease-out'});
+  cBatTo(380,140,1200);
+  if(first){
+    speak("We're in the Crystal Caves! It's so dark!");
+    later(()=>{cBatSay('I can see in the dark!');speak("Flutter can see in the dark, but we can't! Let's light the torches! The glowing fireflies can light them. Find the firefly with the same number as the torch!")},2600);
+    later(()=>{cBatSay('');nextTorch()},12500);
+  }else{
+    speak(C.room===1?"A new cave room! It's dark again! Let's light more torches!":"The last dark room! Let's light it up!");
+    later(nextTorch,3600);
+  }
+}
+function nextTorch(){
+  const i=C.torch,n=C.nums[i];
+  $$('#ctorches .cplate').forEach((p,k)=>p.classList.toggle('on',k===i));
+  cBatTo(CTX[i]+105,150);cBatSay(`Find ${n}!`);
+  updateEq11();spawnFireflies(true);
+  speak(`This torch says ${n}. Find firefly ${n}!`);
+  later(()=>{C.busy=false},700);
+}
+function spawnFireflies(){
+  const R=CROOMS[C.room],n=C.nums[C.torch],opts=cOpts(n),k=opts.length;
+  const xs=k===3?[340,590,840]:[310,500,690,880],ys=[400,456,392,452];
+  const L=$('#cff');L.innerHTML='';C.ff=[];
+  opts.forEach((v,j)=>{
+    const g=document.createElementNS(NS,'g');g.setAttribute('class','ff');g.dataset.v=v;
+    g.innerHTML=`<g class="ffb"><circle r="50" fill="#fff59a" opacity=".22"/><circle r="40" fill="#fffbc2" opacity=".35"/>
+      <g class="ffw"><ellipse cx="-16" cy="-34" rx="12" ry="19" fill="#e8f7ff" stroke="#2b2b2b" stroke-width="2.5" opacity=".9" transform="rotate(-25 -16 -34)"/><ellipse cx="16" cy="-34" rx="12" ry="19" fill="#e8f7ff" stroke="#2b2b2b" stroke-width="2.5" opacity=".9" transform="rotate(25 16 -34)"/></g>
+      <circle cy="-30" r="11" fill="#3b2f5c" stroke="#2b2b2b" stroke-width="3"/><circle cx="-4" cy="-32" r="2.6" fill="#fff"/><circle cx="4" cy="-32" r="2.6" fill="#fff"/>
+      <path d="M-4 -40 Q-8 -52 -14 -54 M4 -40 Q8 -52 14 -54" fill="none" stroke="#2b2b2b" stroke-width="2.5" stroke-linecap="round"/>
+      <circle r="31" fill="#f4ff7a" stroke="#2b2b2b" stroke-width="4"/>
+      <text y="11" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="31" fill="#2b2b2b">${v}</text></g>`;
+    L.appendChild(g);
+    const bx=xs[j],by=ys[j],sx=rand(300,1000),sy=-60,ax=rand(30,44),ay=rand(18,28);
+    const fin=g.animate([{transform:`translate(${sx}px,${sy}px)`},{transform:`translate(${bx}px,${by}px)`}],{duration:900+j*120,easing:'ease-out',fill:'forwards'});
+    const f={g,v,bx,by,anim:fin};C.ff.push(f);
+    fin.onfinish=()=>{if(!g.isConnected||f.gone)return;
+      f.anim=g.animate([{transform:`translate(${bx}px,${by}px)`},{transform:`translate(${bx+ax}px,${by-ay}px)`},{transform:`translate(${bx}px,${by-ay*1.6}px)`},{transform:`translate(${bx-ax}px,${by-ay}px)`},{transform:`translate(${bx}px,${by}px)`}],
+        {duration:R.speed+rand(-600,600),iterations:Infinity,easing:'ease-in-out',direction:j%2?'reverse':'normal'})};
+  });
+  tone([1500,1800,2100],.05,'sine',.03);
+}
+function ffPos(f){
+  const svg=$('#cscene svg'),r=f.g.querySelector('.ffb').getBoundingClientRect(),m=svg.getScreenCTM();
+  if(!m||!r.width)return[f.bx,f.by];
+  const p=svg.createSVGPoint();p.x=r.left+r.width/2;p.y=r.top+r.height/2;const q=p.matrixTransform(m.inverse());return[q.x,q.y];
+}
+function ffFlyOff(f,delay){
+  if(f.gone)return;f.gone=true;const [x,y]=ffPos(f);try{f.anim.cancel()}catch(e){}
+  f.g.style.transform=`translate(${x}px,${y}px)`;
+  f.g.animate([{transform:`translate(${x}px,${y}px)`,opacity:1},{transform:`translate(${x+rand(-200,200)}px,-120px)`,opacity:0}],{duration:900,delay:delay||0,easing:'ease-in',fill:'forwards'}).onfinish=()=>f.g.remove();
+}
+function onFireflyTap(e){
+  const g=e.target.closest('.ff');if(!g||C.busy)return;
+  const f=C.ff.find(x=>x.g===g);if(!f||f.gone)return;
+  C.busy=true;const i=C.torch,n=C.nums[i],[x,y]=ffPos(f);
+  zapAt('wand11','fx11',CHAND[0],CHAND[1],x,y);
+  if(f.v===n){
+    f.gone=true;try{f.anim.cancel()}catch(e){}f.g.style.transform=`translate(${x}px,${y}px)`;
+    tone([800,1200],.1,'triangle',.06);
+    C.ff.forEach(o=>{if(o!==f)ffFlyOff(o,500)});
+    later(()=>{f.g.animate(arcFrames(x,y,CTX[i],CFY-4,110,0,0,16),{duration:800,easing:'linear',fill:'forwards'}).onfinish=()=>{f.g.remove();ignite(i)}},450);
+    speak(`Yes! ${n}!`);cBatSay(['Yay!','You found it!','Woo hoo!'][rand(0,2)]);
+  }else{
+    sfx.oops();
+    const right=C.ff.find(o=>o.v===n);if(right)right.g.querySelector('.ffb').classList.add('pulse');
+    later(()=>{tone([1200,1500,1800],.06,'square',.04);ffFlyOff(f)},350);
+    cBatSay('Oops!');showTen(i,4200);
+    speak(`That's ${f.v}. This torch says ${n}. ${tenSay(n)}.`);
+    later(()=>{C.ff.forEach(o=>ffFlyOff(o))},4200);
+    later(()=>{cBatSay(`Find ${n}!`);spawnFireflies();speak(`Find firefly ${n}!`)},5300);
+    later(()=>{C.busy=false},6000);
+  }
+}
+function showTen(i,ms){
+  const n=C.nums[i],x=CTX[i],y=298,tens=Math.floor(n/10),ones=n%10,rows=tens+(ones?1:0);
+  let s=`<rect x="${x-74}" y="${y-8}" width="148" height="${rows*26+10}" rx="12" fill="#fff" stroke="#2b2b2b" stroke-width="3" opacity=".95"/>`;
+  for(let t=0;t<tens;t++){s+=`<rect x="${x-64}" y="${y+t*26}" width="128" height="18" rx="9" fill="#ff9f43" stroke="#2b2b2b" stroke-width="2.5"/>`;
+    for(let k=0;k<10;k++)s+=`<circle cx="${x-56+k*12.4}" cy="${y+9+t*26}" r="4" fill="#fff"/>`}
+  for(let k=0;k<ones;k++)s+=`<circle cx="${x-56+k*12.4}" cy="${y+9+tens*26}" r="5.5" fill="#ffd23f" stroke="#2b2b2b" stroke-width="2"/>`;
+  const g=document.createElementNS(NS,'g');g.innerHTML=s;const L=$('#chints');L.innerHTML='';L.appendChild(g);
+  g.animate([{opacity:0,transform:'translateY(-10px)'},{opacity:1,transform:'translateY(0)'}],{duration:300,fill:'forwards'});
+  later(()=>{if(g.isConnected)g.animate([{opacity:1},{opacity:0}],{duration:400,fill:'forwards'}).onfinish=()=>g.remove()},ms||3200);
+}
+function cSpark(x,y,n,spread){
+  for(let k=0;k<(n||8);k++){const p=document.createElementNS(NS,'polygon'),a=k*Math.PI*2/(n||8);
+    p.setAttribute('points',star(0,0,10,4));p.setAttribute('fill',['#fff6a8','#7fe3ff','#ff9fd0'][k%3]);p.setAttribute('stroke','#2b2b2b');p.setAttribute('stroke-width','2');
+    $('#fx11').appendChild(p);const d=spread||70;
+    p.animate([{transform:`translate(${x}px,${y}px) scale(.4)`,opacity:1},{transform:`translate(${x+Math.cos(a)*d}px,${y+Math.sin(a)*d}px) scale(1.1) rotate(90deg)`,opacity:0}],{duration:800,delay:rand(0,200),easing:'ease-out',fill:'forwards'}).onfinish=()=>p.remove()}
+}
+function growHole(i){
+  const c=$('#chole'+i);if(!c)return;const t0=performance.now();
+  const step=t=>{const k=Math.max(0,Math.min(1,(t-t0)/900));c.setAttribute('r',(1-Math.pow(1-k,3))*235);if(k<1&&c.isConnected)requestAnimationFrame(step)};requestAnimationFrame(step);
+}
+function ignite(i){
+  const t=$('#ct'+i);t.querySelector('.cflame').style.opacity=1;t.querySelector('.cplate').classList.remove('on');
+  tone([300,500,800],.1,'sawtooth',.05);sfx.yay();growHole(i);cSpark(CTX[i],CFY-10,8,60);
+  const th=CROOMS[C.room].theme,x=CTX[i];
+  later(()=>{
+    if(th==='crystal'){cSpark(x-92,430,6,50);cSpark(x+88,440,6,50);tone([1400,1800,2200],.08,'sine',.04)}
+    else if(th==='bats'){const b=$('#cbb'+i);if(b){b.querySelector('.ez').style.opacity=0;b.querySelector('.eo').style.opacity=1;b.querySelector('.chi').style.opacity=1;
+      b.querySelector('.cbbi').animate([{transform:'rotate(0)'},{transform:'rotate(14deg)'},{transform:'rotate(-14deg)'},{transform:'rotate(0)'}],{duration:500,iterations:3});tone([1600,2000],.06,'sine',.05)}}
+    else{$('#cgood'+i).animate([{transform:'translateY(0)'},{transform:'translateY(-10px)'},{transform:'translateY(0)'}],{duration:300,iterations:2});cSpark(x-70,450,8,60);tone([1200,1600,2000],.08,'triangle',.04)}
+  },500);
+  const say=th==='crystal'?'Whoosh! The torch is lit! Look, sparkly crystals!':th==='bats'?'Whoosh! The torch is lit! A baby bat woke up! He says hi!':'Whoosh! The torch is lit! Look at the shiny gems!';
+  speak(say,true);
+  C.torch++;updateEq11();
+  later(()=>{cBatSay('');if(C.torch<3)nextTorch();else roomDone()},3600);
+}
+function roomDone(){
+  C.busy=true;$('#cdark').style.opacity=0;
+  const th=CROOMS[C.room].theme;sfx.yay();confetti(25);
+  CTX.forEach((x,k)=>later(()=>cSpark(x,360,6,90),k*250));
+  speak(th==='crystal'?'Hooray! The whole room is bright! The crystals are sparkling!':th==='bats'?"Hooray! The whole room is bright! The baby bats are saying hi to Flutter!":'Hooray! The whole cave is bright!');
+  cBatSay('Hooray!');
+  later(()=>{const c=$('#cgoods');C.room++;flyShell(c,'#cprogress',C.room)},1600);
+  if(C.room>=CROOMS.length-1){later(caveEnd,3600);return}
+  later(()=>{cBatSay('Follow me!');speak("Follow me! There's another room!");cBatTo(1100,150,1600)},3000);
+  later(()=>{$('#pl11').animate([{transform:'translate(0,0)'},{transform:'translate(220px,-20px)',offset:.25},{transform:'translate(440px,0)',offset:.5},{transform:'translate(660px,-20px)',offset:.75},{transform:'translate(900px,0)'}],{duration:1800,easing:'linear',fill:'forwards'});sfx.step()},4200);
+  later(()=>{$('#cfade').animate([{opacity:0},{opacity:1}],{duration:500,fill:'forwards'})},5600);
+  later(()=>loadRoom(false),6200);
+}
+function caveEnd(){
+  cBatSay('');
+  speak('You lit up the whole Crystal Cave!');
+  later(()=>{cBatSay('Shh! Listen!');speak('Shh! Listen!')},2600);
+  later(()=>{const w=$('#cwl');poof(870,400,'#b48cff','#fx11');tone([200,300,500],.15,'square',.06);w.style.opacity=1;wlSay('Ha ha ha!',true,'c');wlLaugh(true,'c');
+    speak('Ha ha ha! You will never find me!')},4400);
+  later(()=>{wlSay('Catch me!',true,'c')},6600);
+  later(()=>{wlSay('',true,'c');wlLaugh(false,'c');poof(870,400,'#b48cff','#fx11');$('#cwl').style.opacity=0;tone([200,120,80],.3,'sawtooth',.08)},8200);
+  later(()=>{cBatSay('Uh oh!');speak('Uh oh! The evil warlock is hiding in the Crystal Caves! Flutter and I will find him!')},9000);
+  later(()=>{cBatSay('');celebrate({els:['#pl11'],fx:'#fx11',tip:wandTip(...CHAND)},caveReward)},13500);
+}
+function caveReward(){
+  const opened=awardEgg('medium-1');state.pos='medium-1';save();
+  sfx.win();confetti(80);
+  const gl=goalLine(),txt=opened.length?`<b>${levelName(opened[0])}</b> is open!`:gl.html;
+  modal(`<div class="rays">${egg('big-egg','','gold')}</div>
+    <h2>You lit up the Crystal Cave!</h2>
+    <p>You found the numbers from 11 to 20 and lit every torch! You built a <b>Golden Egg</b>. But the evil warlock is hiding somewhere in the Crystal Caves… ${txt}</p>
+    <button class="btn go" id="m-ok">🗺️ To the map</button>`);
+  speak(`Hooray ${me().name}! You lit up the dark cave and got a golden egg! Now let's find the warlock!`);
+  $('#m-ok').onclick=()=>toMapAfterWin(opened);
+}
+$('#cave-back').addEventListener('click',()=>{clearB();sfx.pop();try{speechSynthesis.cancel()}catch(e){}openMap()});
 
 /* ---------- LETTERSCAPE LEVEL 1: Beach Treasure Chests (letter recognition: find the same letter) ---------- */
 const XCH=[{pool:'cosuvwxzkp',k:3},{pool:'abefhijlmnty',k:4},{pool:'abdeghnqrt',k:4}];
@@ -2704,13 +2983,13 @@ function newXChest(first){
   $('#xchest').innerHTML=xChestSVG();
   activateX();
   const l=X.lets[0];
-  speak(first?`This treasure chest has a letter lock! Find the same letter to open each lock. ${l.toUpperCase()}! Find the letter ${l.toUpperCase()}!`
-             :`A new treasure chest! Find the letter ${l.toUpperCase()}!`);
+  speak(first?`This treasure chest has a letter lock! Find the same letter to open each lock. ${LN(l)}! Find the letter ${LN(l)}!`
+             :`A new treasure chest! Find the letter ${LN(l)}!`);
 }
 function sayDial(i){
   const l=X.lets[i];if(!l)return;
   tone([700,900],.07,'triangle',.05);
-  speak(i<X.dial?`${l.toUpperCase()}!`:`${l.toUpperCase()}. ${sayWord(l)}.`);
+  speak(i<X.dial?`${LN(l)}!`:`${LN(l)}. ${sayWord(l)}.`);
 }
 function activateX(){
   $$('#xchest .xdial').forEach((d,i)=>d.classList.toggle('pulse',i===X.dial));
@@ -2731,7 +3010,7 @@ function activateX(){
   $$('#xchoices .num').forEach(b=>b.addEventListener('click',()=>xAnswer(b)));
   X.locked=false;
 }
-const sayWord=l=>WORDS[l][1].startsWith(l)?`${l} is for ${WORDS[l][1]}`:`${l}, like in ${WORDS[l][1]}`;
+const sayWord=l=>WORDS[l][1].startsWith(l)?`${LN(l)} is for ${WORDS[l][1]}`:`${LN(l)}, like in ${WORDS[l][1]}`;
 function setXBubble(t){const b=$('#xbubble');if(b)b.textContent=t}
 function xAnswer(b){
   if(X.locked)return;
@@ -2747,25 +3026,25 @@ function xAnswer(b){
     X.dial++;
     if(X.dial<3){
       const n=X.lets[X.dial];
-      speak(`Yes! ${U}! ${sayWord(l)}! Now find the letter ${n.toUpperCase()}!`);
+      speak(`Yes! ${LN(U)}! ${sayWord(l)}! Now find the letter ${LN(n)}!`);
       setTimeout(activateX,1500);
     }else{
-      speak(`Yes! ${U}! You found all three letters!`);
+      speak(`Yes! ${LN(U)}! You found all three letters!`);
       setTimeout(()=>{activateX();$('#xchoices').innerHTML='';openXChest()},1500);
     }
   }else{
     X.locked=true;b.classList.add('wrong');sfx.oops();
     const rb=document.querySelector(`#xchoices .num[data-v="${U}"]`);if(rb)rb.classList.add('reveal');
     setXBubble('New letter!');
-    speak(`That's ${v}. We need ${U}. Let's try a new letter!`);
+    speak(`That's ${LN(v)}. We need ${LN(U)}. Let's try a new letter!`);
     setTimeout(()=>{$('#xchoices').classList.add('swap');$(`#xdial${i}`).style.opacity=.3},2700);
     setTimeout(()=>{
       $('#xchoices').classList.remove('swap');
       const pool=[...XCH[X.chest].pool].filter(c=>!X.lets.includes(c));
       const nl=pool[rand(0,pool.length-1)];X.lets[i]=nl;
-      const d=$(`#xdial${i}`);d.querySelector('.lo').textContent=nl;d.style.opacity=1;
+      const d=$(`#xdial${i}`);d.querySelector('.lo').textContent=nl.toUpperCase();d.style.opacity=1;
       d.animate([{transform:'scale(.6)'},{transform:'scale(1)'}],{duration:300,easing:'ease-out'});
-      activateX();speak(`Find the letter ${nl.toUpperCase()}!`);
+      activateX();speak(`Find the letter ${LN(nl)}!`);
     },3100);
   }
 }
@@ -2875,13 +3154,13 @@ function updateEq7(){
     `<span class="eqb r">🪨 × ${yLeft()}</span>`;
   const b=$('#eq7 .ysay-btn');if(b)b.onclick=()=>sayY();
 }
-function sayY(){const l=Y.lets[Y.target];if(l)speak(`Find the letter ${l}! ${sayWord(l.toLowerCase())}.`)}
+function sayY(){const l=Y.lets[Y.target];if(l)speak(`Find the letter ${LN(l)}! ${sayWord(l.toLowerCase())}.`)}
 function newYPrompt(first,avoid,pre){
   const ex=yExposed().filter(i=>i!==avoid);const pool=ex.length?ex:yExposed();
   Y.target=pool[rand(0,pool.length-1)];updateEq7();
   $$('#ybould .yb').forEach(g=>g.classList.remove('yhint'));
   const l=Y.lets[Y.target];
-  speak(`${pre||''} Find the letter ${l}! ${sayWord(l.toLowerCase())}.`);
+  speak(`${pre||''} Find the letter ${LN(l)}! ${sayWord(l.toLowerCase())}.`);
 }
 function wandToCrab(){
   const w=$('#wand7');if(w){w.classList.remove('zap');void w.getBBox();w.classList.add('zap')}
@@ -2937,7 +3216,7 @@ function hurtClaw(i,g){
     const x=YB[i][0],y=YB[i][1]+Y.dy[i];for(let k=0;k<5;k++){const p=document.createElementNS(NS,'polygon');p.setAttribute('points',star(x-50+k*8,y-40,10,4));p.setAttribute('fill','#ffd23f');p.setAttribute('stroke','#2b2b2b');p.setAttribute('stroke-width','2');
       $('#fx7').appendChild(p);p.animate([{transform:'translate(0,0)',opacity:1},{transform:`translate(${rand(-50,30)}px,${rand(-60,-20)}px)`,opacity:0}],{duration:900,easing:'ease-out',fill:'forwards'}).onfinish=()=>p.remove()}
     const want=Y.lets[Y.target],got=Y.lets[i];
-    speak(`Ouch! The crab hurt his claw! That's ${got}. We need ${want}.`);
+    speak(`Ouch! The crab hurt his claw! That's ${LN(got)}. We need ${LN(want)}.`);
   },250);
   later(()=>crabLeap(YHOME,600),1100);
   later(()=>{$('#ycrab').animate([{transform:`translate(${YHOME[0]}px,${YHOME[1]}px) rotate(0)`},{transform:`translate(${YHOME[0]}px,${YHOME[1]-16}px) rotate(-6deg)`},{transform:`translate(${YHOME[0]}px,${YHOME[1]}px) rotate(6deg)`},{transform:`translate(${YHOME[0]}px,${YHOME[1]}px) rotate(0)`}],{duration:500,iterations:2})},1750);
@@ -3082,14 +3361,14 @@ function flipTile(i){
   if(Z.busy)return;const t=Z.tiles[i],el=$(`#mem .mt[data-i="${i}"]`);
   if(t.done||Z.up.includes(i))return;
   el.classList.add('up');Z.up.push(i);tone([600,800],.07,'triangle',.05);
-  speak(t.l.toUpperCase());
+  speak(LN(t.l));
   if(Z.up.length<2)return;
   Z.busy=true;const [a,b]=Z.up.map(k=>Z.tiles[k]);
   if(a.p===b.p){
     later(()=>{
       Z.up.forEach(k=>{Z.tiles[k].done=true;$(`#mem .mt[data-i="${k}"]`).classList.add('done')});
       const sec=a.p;Z.up=[];Z.matched++;sfx.yay();
-      speak(`${a.l.toUpperCase()} and ${a.l.toUpperCase()}! A match! ${Z.matched<4?'Here comes a piece of the bridge!':'The bridge is fixed!'}`);
+      speak(`${LN(a.l)} and ${LN(a.l)}! A match! ${Z.matched<4?'Here comes a piece of the bridge!':'The bridge is fixed!'}`);
       flyPlank($(`#mem .mt[data-i="${i}"]`),sec);
       $('#eq8').innerHTML=`<span class="eqb r">🔤 Find two of the same letter!</span><span class="eqb ${Z.matched>=4?'ok':'g'}">🌉 ${Z.matched} / 4</span>`;
       later(()=>{if(Z.matched>=4)crossBridge();else Z.busy=false},1300);
@@ -3098,7 +3377,7 @@ function flipTile(i){
     later(()=>{
       Z.up.forEach(k=>{const e=$(`#mem .mt[data-i="${k}"]`);e.animate([{transform:'translateX(0)'},{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'translateX(0)'}],{duration:300})});
       sfx.oops();const A=a.l.toUpperCase(),B=b.l.toUpperCase();
-      speak(`${A} and ${B}. Not a match. Try again!`);
+      speak(`${LN(A)} and ${LN(B)}. Not a match. Try again!`);
       if(Z.laughs++%2===0){zSay('Arr arr arr!');zLaugh(true);later(()=>zSay(''),1500)}
     },900);
     later(()=>{Z.up.forEach(k=>$(`#mem .mt[data-i="${k}"]`).classList.remove('up'));Z.up=[];Z.busy=false},2300);
@@ -3202,7 +3481,7 @@ function updateEq9(hint){
   h+=`<span class="eqb r">🔒 × ${left}</span>`;
   $('#eq9').innerHTML=h;const b=$('#qsay-btn');if(b)b.onclick=()=>qSayWord();
 }
-function qSayWord(){const w=Q.word;if(w)speak(w.hint?`${w.w}. ${w.w} starts with ${w.L}!`:`${w.w}! What letter does ${w.w} start with?`)}
+function qSayWord(){const w=Q.word;if(w)speak(w.hint?`${w.w}. ${w.w} starts with ${LN(w.L)}!`:`${w.w}! What letter does ${w.w} start with?`)}
 function qPick(){
   // a missed word comes back two rounds later, with a hint
   const due=Q.queue.findIndex(x=>x.at<=Q.round);
@@ -3220,7 +3499,7 @@ function qNext(){
   $$('#qchoices .num').forEach(b=>b.addEventListener('click',()=>qAnswer(b)));
   $$('#qship .qlock').forEach((g,i)=>g.classList.toggle('pulse',i===Q.open));
   updateEq9(Q.word.hint);Q.busy=false;
-  speak(Q.word.hint?`${Q.word.w}! ${Q.word.w} starts with ${L}. Can you find ${L}?`:`${Q.word.w}! What letter does ${Q.word.w} start with?`);
+  speak(Q.word.hint?`${Q.word.w}! ${Q.word.w} starts with ${LN(L)}. Can you find ${LN(L)}?`:`${Q.word.w}! What letter does ${Q.word.w} start with?`);
 }
 function qAnswer(b){
   if(Q.busy)return;Q.busy=true;
@@ -3229,14 +3508,14 @@ function qAnswer(b){
     b.classList.add('right');sfx.yay();Q.k=Math.min(4,Q.k+1);Q.streak++;
     const i=Q.open;Q.open++;Q.round++;
     flyLetter(b,$(`#qlock${i}`),L,()=>openLock(i));{const [tx,ty]=wandTip(131,259);wandFX('#fx9',tx,ty,QLX(i),232,600)}
-    speak(Q.open<QLOCKS?`Yes! ${w.w} starts with ${L}! ${QLOCKS-Q.open} lock${QLOCKS-Q.open===1?'':'s'} left.`:`Yes! ${w.w} starts with ${L}! That's the last lock!`);
+    speak(Q.open<QLOCKS?`Yes! ${w.w} starts with ${LN(L)}! ${QLOCKS-Q.open} lock${QLOCKS-Q.open===1?'':'s'} left.`:`Yes! ${w.w} starts with ${LN(L)}! That's the last lock!`);
     later(()=>{if(Q.open>=QLOCKS)freeCrab();else qNext()},Q.open>=QLOCKS?1800:3000);
   }else{
     b.classList.add('wrong');sfx.oops();Q.k=Math.max(2,Q.k-1);Q.streak=0;Q.round++;
     const rb=document.querySelector(`#qchoices .num[data-v="${L}"]`);if(rb)rb.classList.add('reveal');
     Q.queue.push({w:{L,e:w.e,w:w.w},at:Q.round+2});
     zSay('Arr arr arr!','r');zLaugh(true,'r');
-    speak(`That's ${v}. ${w.w} starts with ${L}. ${w.w}! We'll try it again soon.`);
+    speak(`That's ${LN(v)}. ${w.w} starts with ${LN(L)}. ${w.w}! We'll try it again soon.`);
     later(()=>zSay('','r'),2000);
     later(()=>{$('#qchoices').classList.add('swap')},3600);
     later(()=>{$('#qchoices').classList.remove('swap');qNext()},4000);
@@ -3376,7 +3655,7 @@ function vNext(){
   $('#vsay-btn').onclick=()=>vSay();
   V.busy=false;vSay(true);
 }
-function vSay(first){const w=V.word;if(!w)return;const s=[...w].map(c=>c.toUpperCase()).join(', ');
+function vSay(first){const w=V.word;if(!w)return;const s=[...w].map(LN).join(', ');
   speak(V.ghost?`${first?'':''}${w}! Let's spell ${w}. ${s}. ${w}!`:`${w}! Spell ${w}!`)}
 function vTap(b){
   if(V.busy||b.disabled)return;
@@ -3386,12 +3665,12 @@ function vTap(b){
     slot.classList.remove('on');slot.classList.add('fill');slot.innerHTML=`<span>${c}</span>`;
     slot.animate([{transform:'scale(1.3)'},{transform:'scale(1)'}],{duration:250});
     V.pos++;
-    if(V.pos<3){$(`#vslots .vslot[data-i="${V.pos}"]`).classList.add('on');speak(c.toUpperCase())}
+    if(V.pos<3){$(`#vslots .vslot[data-i="${V.pos}"]`).classList.add('on');speak(LN(c))}
     else vWordDone();
   }else{
     sfx.oops();V.miss++;b.animate([{transform:'translateX(0)'},{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'translateX(0)'}],{duration:300});
     const gh=slot.querySelector('.ghost');if(gh)gh.style.opacity=.45;
-    speak(`That's ${c.toUpperCase()}. ${V.word} needs ${need.toUpperCase()} next.`);
+    speak(`That's ${LN(c)}. ${V.word} needs ${LN(need)} next.`);
     if(V.miss===1){zSay('Arr arr!','s');zLaugh(true,'s');later(()=>zSay('','s'),1400)}
     if(V.miss>=2)$$('#vslots .ghost').forEach(g=>g.style.opacity=.45);
   }
@@ -3399,7 +3678,7 @@ function vTap(b){
 function vWordDone(){
   V.busy=true;const w=V.word,i=V.done;
   $$('#vslots .vslot').forEach(s=>s.classList.add('win'));sfx.yay();
-  speak(`${[...w].map(c=>c.toUpperCase()).join(', ')}. ${w}! Zap!`);
+  speak(`${[...w].map(LN).join(', ')}. ${w}! Zap!`);
   // adaptive: no mistakes → one more extra letter and no ghost letters; mistakes → fewer letters and ghosts back
   if(V.miss===0){V.k=Math.min(3,V.k+1);V.ghost=false}else{V.k=Math.max(0,V.k-1);V.ghost=true}
   later(()=>{
